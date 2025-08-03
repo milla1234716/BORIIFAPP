@@ -14,11 +14,9 @@ import ControlButton from './src/components/ControlButton';
 import EnhancedDebugPanel from './src/components/EnhancedDebugPanel';
 import ConnectionStatus from './src/components/ConnectionStatus';
 import DeviceSelectionModal from './src/components/DeviceSelectionModal';
-import PasscodeModal from './src/components/PasscodeModal';
 
 const App = () => {
   const [connected, setConnected] = useState(false);
-  const [authenticated, setAuthenticated] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [sensorData, setSensorData] = useState<SensorData>({
     evaporatorPressure: 0,
@@ -31,9 +29,7 @@ const App = () => {
   const [debugMessages, setDebugMessages] = useState<DebugMessage[]>([]);
   const [discoveredDevices, setDiscoveredDevices] = useState<DiscoveredDevice[]>([]);
   const [showDeviceModal, setShowDeviceModal] = useState(false);
-  const [showPasscodeModal, setShowPasscodeModal] = useState(false);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
-  const [passcodeLoading, setPasscodeLoading] = useState(false);
   const [connectedDeviceName, setConnectedDeviceName] = useState<string>('');
 
   useEffect(() => {
@@ -51,11 +47,8 @@ const App = () => {
       setScanning(false);
       if (isConnected) {
         setConnectedDeviceName(BLEService.getConnectedDeviceName());
-        setAuthenticated(false); // Reset authentication on new connection
       } else {
         setConnectedDeviceName('');
-        setAuthenticated(false);
-        setShowPasscodeModal(false);
         setSelectedDeviceId(null);
       }
     });
@@ -96,35 +89,12 @@ const App = () => {
     
     try {
       await BLEService.connectToSpecificDevice(deviceId);
-      // Connection will trigger the callback which shows passcode modal
-      setShowPasscodeModal(true);
     } catch (error) {
       Alert.alert('Connection Error', 'Failed to connect to selected device');
       setSelectedDeviceId(null);
     }
   };
 
-  const handlePasscodeSubmit = async (passcode: string) => {
-    setPasscodeLoading(true);
-    
-    try {
-      const success = await BLEService.sendPasscode(passcode);
-      if (success) {
-        // Wait a moment for authentication
-        setTimeout(() => {
-          setAuthenticated(BLEService.isAuthenticated());
-          setPasscodeLoading(false);
-          setShowPasscodeModal(false);
-        }, 1500);
-      } else {
-        setPasscodeLoading(false);
-        Alert.alert('Authentication Failed', 'Invalid passcode. Please try again.');
-      }
-    } catch (error) {
-      setPasscodeLoading(false);
-      Alert.alert('Authentication Error', 'Failed to authenticate with device');
-    }
-  };
 
   const handleDisconnect = async () => {
     await BLEService.disconnect();
@@ -136,10 +106,6 @@ const App = () => {
       return;
     }
 
-    if (!authenticated) {
-      Alert.alert('Not Authenticated', 'Please authenticate with the device first');
-      return;
-    }
     
     try {
       await BLEService.sendButtonPress();
@@ -180,7 +146,6 @@ const App = () => {
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         <ConnectionStatus
           connected={connected}
-          authenticated={authenticated}
           onConnect={handleConnect}
           onDisconnect={handleDisconnect}
           scanning={scanning}
@@ -193,7 +158,7 @@ const App = () => {
             <ControlButton
               title="START SYSTEM"
               onPress={handleButtonPress}
-              disabled={!connected || !authenticated}
+              disabled={!connected}
             />
           </View>
         </View>
@@ -255,13 +220,6 @@ const App = () => {
         scanning={scanning}
       />
 
-      <PasscodeModal
-        visible={showPasscodeModal}
-        onClose={() => setShowPasscodeModal(false)}
-        onSubmit={handlePasscodeSubmit}
-        deviceName={connectedDeviceName}
-        loading={passcodeLoading}
-      />
     </SafeAreaView>
   );
 };

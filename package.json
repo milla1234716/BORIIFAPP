@@ -11,10 +11,12 @@
   },
   "dependencies": {
     "@react-native/new-app-screen": "0.80.1",
+    "buffer": "^6.0.3",
     "react": "19.1.0",
     "react-native": "0.80.1",
     "react-native-ble-plx": "^3.5.0",
-    "react-native-permissions": "^5.4.1"
+    "react-native-permissions": "^5.4.1",
+    "react-native-polyfill-globals": "^3.1.0"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

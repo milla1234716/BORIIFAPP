@@ -1,4 +1,4 @@
-import { BleManager, Device, BleError, State, Characteristic } from 'react-native-ble-plx';
+import { BleManager, Device } from 'react-native-ble-plx';
 import { PermissionsAndroid, Platform } from 'react-native';
 
 export interface SensorData {
@@ -27,13 +27,12 @@ class BLEService {
   private bleManager: BleManager;
   private device: Device | null = null;
   private connected: boolean = false;
-  private authenticated: boolean = false;
   private discoveredDevices: DiscoveredDevice[] = [];
   private onSensorDataReceived: ((data: SensorData) => void) | null = null;
   private onDebugMessage: ((message: DebugMessage) => void) | null = null;
   private onConnectionStateChange: ((connected: boolean) => void) | null = null;
 
-  // ESP32 service and characteristic UUIDs (you'll need to match these with your ESP32 code)
+  // ESP32 service and characteristic UUIDs
   private SERVICE_UUID = '12345678-1234-1234-1234-123456789abc';
   private SENSOR_CHARACTERISTIC_UUID = '12345678-1234-1234-1234-123456789abd';
   private CONTROL_CHARACTERISTIC_UUID = '12345678-1234-1234-1234-123456789abe';
@@ -94,7 +93,6 @@ class BLEService {
         }
 
         if (device && device.name?.includes('ESP32')) {
-          // Check if we already discovered this device
           const existingDevice = this.discoveredDevices.find(d => d.id === device.id);
           if (!existingDevice) {
             const discoveredDevice: DiscoveredDevice = {
@@ -109,7 +107,6 @@ class BLEService {
         }
       });
 
-      // Stop scanning after 10 seconds
       setTimeout(() => {
         this.bleManager.stopDeviceScan();
         this.addDebugMessage(`Scan completed. Found ${this.discoveredDevices.length} ESP32 devices`);
@@ -127,7 +124,6 @@ class BLEService {
     if (!discoveredDevice) {
       throw new Error('Device not found in discovered devices');
     }
-
     await this.connectToDevice(discoveredDevice.device);
   }
 
@@ -137,24 +133,27 @@ class BLEService {
       
       this.device = await device.connect();
       this.connected = true;
-      this.authenticated = false; // Reset authentication on new connection
       
       if (this.onConnectionStateChange) {
         this.onConnectionStateChange(true);
       }
       
-      this.addDebugMessage('Connected successfully! Authentication required.');
+      this.addDebugMessage('Connected successfully!');
       
-      // Discover services and characteristics
+      // Request larger MTU for longer data transmission
+      try {
+        const mtu = await this.device.requestMTU(512);
+        this.addDebugMessage(`MTU negotiated: ${mtu} bytes`);
+      } catch (mtuError) {
+        this.addDebugMessage(`MTU negotiation failed: ${mtuError}`, 'warning');
+      }
+      
       await this.device.discoverAllServicesAndCharacteristics();
-      
-      // Start monitoring sensor data
       this.startSensorMonitoring();
       
     } catch (error) {
       this.addDebugMessage(`Connection failed: ${error}`, 'error');
       this.connected = false;
-      this.authenticated = false;
       if (this.onConnectionStateChange) {
         this.onConnectionStateChange(false);
       }
@@ -176,16 +175,29 @@ class BLEService {
 
           if (characteristic?.value) {
             try {
-              const data = JSON.parse(
-                Buffer.from(characteristic.value, 'base64').toString()
-              );
+              // Simple approach: Always Base64 decode BLE data
+              const base64Data = characteristic.value;
+              this.addDebugMessage(`Raw Base64 length: ${base64Data.length} chars`);
               
+              const jsonString = Buffer.from(base64Data, 'base64').toString('utf8');
+              
+              this.addDebugMessage(`Decoded JSON: "${jsonString}"`);
+              this.addDebugMessage(`JSON length: ${jsonString.length} chars`);
+              
+              // Validate JSON string looks complete
+              if (!jsonString.includes('{') || !jsonString.includes('}')) {
+                throw new Error(`Incomplete JSON received: "${jsonString}"`);
+              }
+              
+              const data = JSON.parse(jsonString);
+              
+              // Parse sensor data - support both long and short field names
               const sensorData: SensorData = {
-                evaporatorPressure: data.evap || 0,
-                compressorPressure: data.comp || 0,
-                condenserPressure: data.cond || 0,
-                expansionPressure: data.exp || 0,
-                motorRPM: data.rpm || 0,
+                evaporatorPressure: data.evap || data.e || 0,
+                compressorPressure: data.comp || data.c || 0,
+                condenserPressure: data.cond || data.d || 0,
+                expansionPressure: data.exp || data.x || 0,
+                motorRPM: data.rpm || data.r || 0,
                 timestamp: Date.now(),
               };
 
@@ -203,47 +215,9 @@ class BLEService {
     }
   }
 
-  public async sendPasscode(passcode: string): Promise<boolean> {
-    if (!this.device || !this.connected) {
-      this.addDebugMessage('Device not connected', 'warning');
-      return false;
-    }
-
-    try {
-      const command = JSON.stringify({ passcode: passcode, timestamp: Date.now() });
-      const base64Command = Buffer.from(command).toString('base64');
-      
-      await this.device.writeCharacteristicWithoutResponseForService(
-        this.SERVICE_UUID,
-        this.CONTROL_CHARACTERISTIC_UUID,
-        base64Command
-      );
-      
-      this.addDebugMessage('Passcode sent to ESP32');
-      
-      // Wait for authentication response (you may need to implement this based on your ESP32 response)
-      // For now, we'll assume success and set authenticated to true
-      // In a real implementation, you'd wait for a response from ESP32
-      setTimeout(() => {
-        this.authenticated = true;
-        this.addDebugMessage('Authentication successful!');
-      }, 1000);
-      
-      return true;
-    } catch (error) {
-      this.addDebugMessage(`Failed to send passcode: ${error}`, 'error');
-      return false;
-    }
-  }
-
   public async sendButtonPress(): Promise<void> {
     if (!this.device || !this.connected) {
       this.addDebugMessage('Device not connected', 'warning');
-      return;
-    }
-
-    if (!this.authenticated) {
-      this.addDebugMessage('Authentication required before sending commands', 'warning');
       return;
     }
 
@@ -275,7 +249,6 @@ class BLEService {
     
     this.device = null;
     this.connected = false;
-    this.authenticated = false;
     
     if (this.onConnectionStateChange) {
       this.onConnectionStateChange(false);
@@ -286,16 +259,12 @@ class BLEService {
     return this.connected;
   }
 
-  public isAuthenticated(): boolean {
-    return this.authenticated;
-  }
-
   public getDevice(): Device | null {
     return this.device;
   }
 
   public getConnectedDeviceName(): string {
-    return this.device?.name || 'Unknown Device';
+    return this.device?.name ?? 'Unknown Device';
   }
 }
 

@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 
 interface ConnectionStatusProps {
   connected: boolean;
-  authenticated: boolean;
   onConnect: () => void;
   onDisconnect: () => void;
   scanning: boolean;
@@ -12,7 +11,6 @@ interface ConnectionStatusProps {
 
 const ConnectionStatus: React.FC<ConnectionStatusProps> = ({
   connected,
-  authenticated,
   onConnect,
   onDisconnect,
   scanning,
@@ -20,15 +18,13 @@ const ConnectionStatus: React.FC<ConnectionStatusProps> = ({
 }) => {
   const getStatusColor = () => {
     if (scanning) return '#FF9800';
-    if (connected && authenticated) return '#4CAF50';
-    if (connected && !authenticated) return '#FF9800';
+    if (connected) return '#4CAF50';
     return '#F44336';
   };
 
   const getStatusText = () => {
     if (scanning) return 'Scanning...';
-    if (connected && authenticated) return 'Connected & Authenticated';
-    if (connected && !authenticated) return 'Connected (Not Authenticated)';
+    if (connected) return 'Connected';
     return 'Disconnected';
   };
 
