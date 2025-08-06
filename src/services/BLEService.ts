@@ -177,12 +177,7 @@ class BLEService {
             try {
               // Simple approach: Always Base64 decode BLE data
               const base64Data = characteristic.value;
-              this.addDebugMessage(`Raw Base64 length: ${base64Data.length} chars`);
-              
               const jsonString = Buffer.from(base64Data, 'base64').toString('utf8');
-              
-              this.addDebugMessage(`Decoded JSON: "${jsonString}"`);
-              this.addDebugMessage(`JSON length: ${jsonString.length} chars`);
               
               // Validate JSON string looks complete
               if (!jsonString.includes('{') || !jsonString.includes('}')) {
@@ -204,6 +199,8 @@ class BLEService {
               if (this.onSensorDataReceived) {
                 this.onSensorDataReceived(sensorData);
               }
+              
+              this.addDebugMessage(`Data received: RPM=${sensorData.motorRPM}, Evap=${sensorData.evaporatorPressure}PSI, Comp=${sensorData.compressorPressure}PSI, Cond=${sensorData.condenserPressure}PSI, Exp=${sensorData.expansionPressure}PSI`);
             } catch (parseError) {
               this.addDebugMessage(`Data parsing error: ${parseError}`, 'error');
             }
@@ -223,17 +220,37 @@ class BLEService {
 
     try {
       const command = JSON.stringify({ button: true, timestamp: Date.now() });
-      const base64Command = Buffer.from(command).toString('base64');
       
-      await this.device.writeCharacteristicWithoutResponseForService(
+      await this.device.writeCharacteristicWithResponseForService(
         this.SERVICE_UUID,
         this.CONTROL_CHARACTERISTIC_UUID,
-        base64Command
+        Buffer.from(command, 'utf8').toString('base64')
       );
       
-      this.addDebugMessage('Button press sent to ESP32');
+      this.addDebugMessage('START command sent to ESP32');
     } catch (error) {
-      this.addDebugMessage(`Failed to send button press: ${error}`, 'error');
+      this.addDebugMessage(`Failed to send start command: ${error}`, 'error');
+    }
+  }
+
+  public async sendStopCommand(): Promise<void> {
+    if (!this.device || !this.connected) {
+      this.addDebugMessage('Device not connected', 'warning');
+      return;
+    }
+
+    try {
+      const command = JSON.stringify({ button: false, timestamp: Date.now() });
+      
+      await this.device.writeCharacteristicWithResponseForService(
+        this.SERVICE_UUID,
+        this.CONTROL_CHARACTERISTIC_UUID,
+        Buffer.from(command, 'utf8').toString('base64')
+      );
+      
+      this.addDebugMessage('STOP command sent to ESP32');
+    } catch (error) {
+      this.addDebugMessage(`Failed to send stop command: ${error}`, 'error');
     }
   }
 
