@@ -8,6 +8,12 @@
 #define SENSOR_CHAR_UUID "12345678-1234-1234-1234-123456789abd"
 #define CONTROL_CHAR_UUID "12345678-1234-1234-1234-123456789abe"
 
+// Sensor pin definitions
+#define SENSOR_PEVAP_PIN 36      // Evaporator pressure sensor (Jacket)
+#define SENSOR_PCOMP_PIN 39      // Compressor pressure sensor (Motor)
+#define SENSOR_PCONDENSER_PIN 34 // Condenser pressure sensor (Box)
+#define SENSOR_PEXPANSION_PIN 35 // Expansion valve outlet pressure (TXV)
+
 BLECharacteristic *pSensorChar;
 BLEServer *pServer;
 
@@ -16,7 +22,7 @@ bool systemRunning = false;  // System state tracking
 unsigned long lastNotify = 0;
 
 // Sample mock sensor values
-float evap = 1.0, comp = 2.0, cond = 3.0, expv = 4.0;
+float evap = 1.0, comp = 2.0, cond = 3.0, expv = 4.0;  // evap=Jacket, comp=Motor, cond=Box, expv=TXV
 int rpm = 1000;
 
 // === Connection Callbacks ===

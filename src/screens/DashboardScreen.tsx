@@ -82,8 +82,8 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>ESP32 Refrigeration Control</Text>
-        <Text style={styles.subtitle}>Cooling Jacket Management System</Text>
+        <Text style={styles.title}>ZeroHeat Control</Text>
+        <Text style={styles.subtitle}>Powered by Boriif Technologies LLC</Text>
       </View>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
@@ -116,15 +116,27 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({
               status={getMotorStatus(sensorData.motorRPM)}
             />
             <SensorCard
-              title="Condenser Pressure"
+              title="Jacket Pressure (Pin 36)"
+              value={sensorData.evaporatorPressure}
+              unit="bars"
+              status={getSensorStatus(sensorData.evaporatorPressure)}
+            />
+            <SensorCard
+              title="Motor Pressure (Pin 39)"
+              value={sensorData.compressorPressure}
+              unit="bars"
+              status={getSensorStatus(sensorData.compressorPressure)}
+            />
+            <SensorCard
+              title="Box Pressure (Pin 34)"
               value={sensorData.condenserPressure}
-              unit="PSI"
+              unit="bars"
               status={getSensorStatus(sensorData.condenserPressure)}
             />
             <SensorCard
-              title="Expansion Valve Pressure"
+              title="TXV Pressure (Pin 35)"
               value={sensorData.expansionPressure}
-              unit="PSI"
+              unit="bars"
               status={getSensorStatus(sensorData.expansionPressure)}
             />
           </View>
