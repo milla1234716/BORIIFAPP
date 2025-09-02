@@ -82,8 +82,8 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>ZeroHeat Control</Text>
-        <Text style={styles.subtitle}>Powered by Boriif Technologies LLC</Text>
+        <Text style={styles.title}>FrostR Control</Text>
+        <Text style={styles.subtitle}>Powered by FrostR Technologies LLC</Text>
       </View>
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>

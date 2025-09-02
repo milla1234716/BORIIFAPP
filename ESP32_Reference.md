@@ -215,7 +215,7 @@ JSON length: 29 chars
 
 ## Overview
 
-This document provides the complete Arduino code structure for ESP32 to communicate with the Boriif Android app via BLE. The code includes proper base64 encoding/decoding, JSON message handling, and real-time sensor data transmission.
+This document provides the complete Arduino code structure for ESP32 to communicate with the FrostR Android app via BLE. The code includes proper base64 encoding/decoding, JSON message handling, and real-time sensor data transmission.
 
 ## Required Libraries
 
@@ -283,7 +283,7 @@ Two complete Arduino files are provided for different use cases:
 ### **Quick Start Testing**
 1. Upload `ESP32_MockTest.cpp` to your ESP32
 2. Open your Android app
-3. Connect to "ESP32_Refrigeration_Boriif"
+3. Connect to "ESP32_Refrigeration_FrostR"
 4. Watch realistic sensor data and test all app features
 
 ### **Production Deployment**
@@ -501,7 +501,7 @@ void setup() {
     attachInterrupt(digitalPinToInterrupt(HALL1_PIN), hallSensorISR, RISING);
 
     // Initialize BLE with specific device name for app recognition
-    BLEDevice::init("ESP32_Refrigeration_Boriif");
+    BLEDevice::init("ESP32_Refrigeration_FrostR");
     pServer = BLEDevice::createServer();
     pServer->setCallbacks(new MyServerCallbacks());
 
@@ -531,7 +531,7 @@ void setup() {
     pAdvertising->setMinPreferred(0x0);
     BLEDevice::startAdvertising();
 
-    Serial.println("BLE Server started. Device name: ESP32_Refrigeration_Boriif");
+    Serial.println("BLE Server started. Device name: ESP32_Refrigeration_FrostR");
     Serial.println("Waiting for app connection...");
 
     // Initialize sensor reading timer
@@ -837,7 +837,7 @@ void moveExpansionValve(int steps, bool direction) {
    - Monitor serial output for debugging
 
 4. **Testing:**
-   - ESP32 will advertise as "ESP32_Refrigeration_Boriif"
+   - ESP32 will advertise as "ESP32_Refrigeration_FrostR"
    - App will automatically discover and connect
    - Sensor data should appear in app every second
    - Debug messages will show in app's debug panel
@@ -982,7 +982,7 @@ When ready for production with real hardware:
 ✅ Demonstrate app functionality  
 ✅ Easy switching between mock and real data
 
-This reference provides everything needed to implement ESP32 communication with your Boriif app, including proper data encoding, error handling, real-time debugging capabilities, and comprehensive mock data testing.
+This reference provides everything needed to implement ESP32 communication with your FrostR app, including proper data encoding, error handling, real-time debugging capabilities, and comprehensive mock data testing.
 
 ---
 
