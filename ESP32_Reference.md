@@ -140,11 +140,24 @@ void loop() {
 
 | ESP32 Field | App Field | Description |
 |-------------|-----------|-------------|
-| `"e"` | `evaporatorPressure` | Evaporator pressure |
-| `"c"` | `compressorPressure` | Compressor pressure |
-| `"d"` | `condenserPressure` | Condenser pressure |
-| `"x"` | `expansionPressure` | Expansion valve pressure |
-| `"r"` | `motorRPM` | Motor RPM |
+| `"state"` | `systemState` | Current system state (state1/state2/state3/state4/shutdown) |
+| `"started"` | `systemStarted` | System initialization started |
+| `"complete"` | `systemComplete` | System initialization complete |
+| `"steps"` | `steps` | Step completion status object |
+| `"steps.electromagnet"` | `steps.electromagnet` | Electromagnet activation status |
+| `"steps.valve"` | `steps.valve` | Valve operation status |
+| `"steps.pressures"` | `steps.pressures` | Pressure readings status |
+| `"steps.pwm"` | `steps.pwm` | PWM system initialization status |
+| `"e"` | `evaporatorPressure` | Evaporator pressure (bars) |
+| `"c"` | `compressorPressure` | Compressor pressure (bars) |
+| `"d"` | `condenserPressure` | Condenser pressure (bars) |
+| `"x"` | `expansionPressure` | Expansion valve pressure (bars) |
+| `"rpm"` | `motorRPM` | Motor RPM |
+| `"valve_pos"` | `valvePosition` | Current valve position (degrees) |
+| `"sensor_ok"` | `sensorOk` | Sensor voltage validation status |
+| `"fan"` | `condenserFanOn` | Condenser fan status |
+| `"alarm"` | `alarmMessage` | Current alarm message |
+| `"shutdown"` | `isShuttingDown` | System shutdown status |
 
 ### Integration into Production Code
 
@@ -770,13 +783,25 @@ void moveExpansionValve(int steps, bool direction) {
 
 ```json
 {
-  "evap": 12.34,
-  "comp": 145.67,
-  "cond": 203.45,
-  "exp": 78.9,
-  "rpm": 2850.5,
-  "timestamp": 123456789,
-  "system_running": true
+  "state": "state4",
+  "started": true,
+  "complete": true,
+  "steps": {
+    "electromagnet": true,
+    "valve": true,
+    "pressures": true,
+    "pwm": true
+  },
+  "e": 12.3,
+  "c": 145.6,
+  "d": 203.4,
+  "x": 78.9,
+  "rpm": 2850,
+  "valve_pos": 45,
+  "sensor_ok": true,
+  "fan": true,
+  "alarm": "",
+  "shutdown": false
 }
 ```
 

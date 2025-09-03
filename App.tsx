@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { StatusBar } from 'react-native';
+import { StatusBar, Alert } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import BLEService, { SensorData, DebugMessage, DiscoveredDevice } from './src/services/BLEService';
 import TabNavigator from './src/navigation/TabNavigator';
@@ -15,12 +15,32 @@ const App = () => {
     expansionPressure: 0,
     motorRPM: 0,
     timestamp: 0,
+    // System status fields with default values
+    systemState: 'unknown',
+    systemStarted: false,
+    systemComplete: false,
+    steps: {
+      electromagnet: false,
+      valve: false,
+      pressures: false,
+      pwm: false,
+    },
+    valvePosition: 0,
+    sensorOk: false,
+    condenserFanOn: false,
+    alarmMessage: '',
+    isShuttingDown: false,
   });
   const [debugMessages, setDebugMessages] = useState<DebugMessage[]>([]);
   const [discoveredDevices, setDiscoveredDevices] = useState<DiscoveredDevice[]>([]);
   const [showDeviceModal, setShowDeviceModal] = useState(false);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
   const [connectedDeviceName, setConnectedDeviceName] = useState<string>('');
+  
+  // Button debouncing state
+  const [buttonState, setButtonState] = useState<'start' | 'debounce' | 'stop'>('start');
+  const [debounceEndTime, setDebounceEndTime] = useState<number>(0);
+  const [remainingTime, setRemainingTime] = useState<number>(0);
 
   useEffect(() => {
     // Set up BLE service callbacks
@@ -49,6 +69,36 @@ const App = () => {
     };
   }, []);
 
+  // Timer logic for button debouncing
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    
+    if (buttonState === 'debounce' && debounceEndTime > 0) {
+      interval = setInterval(() => {
+        const now = Date.now();
+        const remaining = Math.max(0, Math.ceil((debounceEndTime - now) / 1000));
+        
+        setRemainingTime(remaining);
+        
+        if (remaining <= 0) {
+          // Debounce period ended
+          if (systemRunning) {
+            setButtonState('stop');
+          } else {
+            setButtonState('start');
+          }
+          setDebounceEndTime(0);
+        }
+      }, 1000);
+    }
+    
+    return () => {
+      if (interval) {
+        clearInterval(interval);
+      }
+    };
+  }, [buttonState, debounceEndTime, systemRunning]);
+
   const handleConnect = async () => {
     try {
       setScanning(true);
@@ -57,7 +107,7 @@ const App = () => {
       setScanning(false);
       setShowDeviceModal(true);
     } catch (error) {
-      Alert.alert('Scan Error', 'Failed to scan for ESP32 devices');
+      Alert.alert('Scan Error', 'Failed to scan for FrostR Vest devices');
       setScanning(false);
     }
   };
@@ -69,7 +119,7 @@ const App = () => {
       setDiscoveredDevices(devices);
       setScanning(false);
     } catch (error) {
-      Alert.alert('Scan Error', 'Failed to scan for ESP32 devices');
+      Alert.alert('Scan Error', 'Failed to scan for FrostR Vest devices');
       setScanning(false);
     }
   };
@@ -97,18 +147,32 @@ const App = () => {
   };
 
   const handleStartSystem = async () => {
+    if (buttonState !== 'start') return;
+    
     try {
       await BLEService.sendButtonPress();
       setSystemRunning(true);
+      
+      // Start 10-minute debounce
+      const endTime = Date.now() + (10 * 60 * 1000);
+      setDebounceEndTime(endTime);
+      setButtonState('debounce');
     } catch (error) {
       console.error('Failed to start system:', error);
     }
   };
 
   const handleStopSystem = async () => {
+    if (buttonState !== 'stop') return;
+    
     try {
       await BLEService.sendStopCommand();
       setSystemRunning(false);
+      
+      // Start 2-minute debounce
+      const endTime = Date.now() + (2 * 60 * 1000);
+      setDebounceEndTime(endTime);
+      setButtonState('debounce');
     } catch (error) {
       console.error('Failed to stop system:', error);
     }
@@ -128,6 +192,8 @@ const App = () => {
         showDeviceModal={showDeviceModal}
         selectedDeviceId={selectedDeviceId}
         connectedDeviceName={connectedDeviceName}
+        buttonState={buttonState}
+        remainingTime={remainingTime}
         onConnect={handleConnect}
         onDisconnect={handleDisconnect}
         onStartSystem={handleStartSystem}

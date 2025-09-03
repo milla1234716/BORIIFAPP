@@ -2,6 +2,8 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text } from 'react-native';
 import DashboardScreen from '../screens/DashboardScreen';
+import ControlScreen from '../screens/ControlScreen';
+import MonitoringScreen from '../screens/MonitoringScreen';
 import LogsScreen from '../screens/LogsScreen';
 import { SensorData, DebugMessage, DiscoveredDevice } from '../services/BLEService';
 
@@ -17,6 +19,8 @@ interface TabNavigatorProps {
   showDeviceModal: boolean;
   selectedDeviceId: string | null;
   connectedDeviceName: string;
+  buttonState: 'start' | 'debounce' | 'stop';
+  remainingTime: number;
   onConnect: () => void;
   onDisconnect: () => void;
   onStartSystem: () => void;
@@ -37,6 +41,8 @@ const TabNavigator: React.FC<TabNavigatorProps> = ({
   showDeviceModal,
   selectedDeviceId,
   connectedDeviceName,
+  buttonState,
+  remainingTime,
   onConnect,
   onDisconnect,
   onStartSystem,
@@ -51,6 +57,10 @@ const TabNavigator: React.FC<TabNavigatorProps> = ({
     switch (name) {
       case 'Dashboard':
         return <Text style={{ color, fontSize: 20 }}>📊</Text>;
+      case 'Control':
+        return <Text style={{ color, fontSize: 20 }}>🎮</Text>;
+      case 'Monitoring':
+        return <Text style={{ color, fontSize: 20 }}>📈</Text>;
       case 'Logs':
         return <Text style={{ color, fontSize: 20 }}>📋</Text>;
       default:
@@ -85,11 +95,34 @@ const TabNavigator: React.FC<TabNavigatorProps> = ({
             sensorData={sensorData}
             connected={connected}
             scanning={scanning}
+            discoveredDevices={discoveredDevices}
+            showDeviceModal={showDeviceModal}
+            selectedDeviceId={selectedDeviceId}
+            connectedDeviceName={connectedDeviceName}
+            onConnect={onConnect}
+            onDisconnect={onDisconnect}
+            onDeviceSelect={onDeviceSelect}
+            onScanAgain={onScanAgain}
+            onCloseDeviceModal={onCloseDeviceModal}
+          />
+        )}
+      </Tab.Screen>
+      <Tab.Screen
+        name="Control"
+        options={{}}
+      >
+        {() => (
+          <ControlScreen
+            sensorData={sensorData}
+            connected={connected}
+            scanning={scanning}
             systemRunning={systemRunning}
             discoveredDevices={discoveredDevices}
             showDeviceModal={showDeviceModal}
             selectedDeviceId={selectedDeviceId}
             connectedDeviceName={connectedDeviceName}
+            buttonState={buttonState}
+            remainingTime={remainingTime}
             onConnect={onConnect}
             onDisconnect={onDisconnect}
             onStartSystem={onStartSystem}
@@ -97,6 +130,17 @@ const TabNavigator: React.FC<TabNavigatorProps> = ({
             onDeviceSelect={onDeviceSelect}
             onScanAgain={onScanAgain}
             onCloseDeviceModal={onCloseDeviceModal}
+          />
+        )}
+      </Tab.Screen>
+      <Tab.Screen
+        name="Monitoring"
+        options={{}}
+      >
+        {() => (
+          <MonitoringScreen
+            sensorData={sensorData}
+            connected={connected}
           />
         )}
       </Tab.Screen>

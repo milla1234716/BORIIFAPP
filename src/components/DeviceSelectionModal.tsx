@@ -75,7 +75,7 @@ const DeviceSelectionModal: React.FC<DeviceSelectionModalProps> = ({
       <View style={styles.modalOverlay}>
         <View style={styles.modalContent}>
           <View style={styles.header}>
-            <Text style={styles.title}>Select ESP32 Device</Text>
+            <Text style={styles.title}>Select FrostR Vest</Text>
             <TouchableOpacity onPress={onClose} style={styles.closeButton}>
               <Text style={styles.closeButtonText}>✕</Text>
             </TouchableOpacity>
@@ -85,23 +85,23 @@ const DeviceSelectionModal: React.FC<DeviceSelectionModalProps> = ({
             {scanning ? (
               <View style={styles.scanningContainer}>
                 <ActivityIndicator size="large" color="#FF6B35" />
-                <Text style={styles.scanningText}>Scanning for ESP32 devices...</Text>
+                <Text style={styles.scanningText}>Scanning for FrostR Vest devices...</Text>
               </View>
             ) : (
               <>
                 <View style={styles.deviceCount}>
                   <Text style={styles.deviceCountText}>
-                    {devices.length} ESP32 device(s) found
+                    {devices.length} FrostR Vest device(s) found
                   </Text>
                 </View>
 
                 {devices.length === 0 ? (
                   <View style={styles.noDevicesContainer}>
                     <Text style={styles.noDevicesText}>
-                      No ESP32 devices found nearby
+                      No FrostR Vest devices found nearby
                     </Text>
                     <Text style={styles.noDevicesSubtext}>
-                      Make sure your ESP32 is powered on and broadcasting
+                      Make sure your FrostR Vest is powered on and broadcasting
                     </Text>
                   </View>
                 ) : (

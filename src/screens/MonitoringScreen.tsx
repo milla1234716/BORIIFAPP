@@ -1,0 +1,299 @@
+import React from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  ScrollView,
+} from 'react-native';
+import { SensorData } from '../services/BLEService';
+import SensorCard from '../components/SensorCard';
+
+interface MonitoringScreenProps {
+  sensorData: SensorData;
+  connected: boolean;
+}
+
+const MonitoringScreen: React.FC<MonitoringScreenProps> = ({
+  sensorData,
+  connected,
+}) => {
+  const getSensorStatus = (value: number): 'normal' | 'warning' | 'error' => {
+    if (value < 0 || value > 100) return 'error';
+    if (value > 80) return 'warning';
+    return 'normal';
+  };
+
+  const getMotorStatus = (rpm: number): 'normal' | 'warning' | 'error' => {
+    if (rpm < 0) return 'error';
+    if (rpm === 0) return 'warning';
+    if (rpm > 5000) return 'error';
+    if (rpm > 4000) return 'warning';
+    return 'normal';
+  };
+
+  const getSensorHealthStatus = (): { status: 'normal' | 'warning' | 'error'; message: string } => {
+    if (!connected) {
+      return { status: 'error', message: 'No connection to FrostR Vest' };
+    }
+    
+    if (!sensorData.sensorOk) {
+      return { status: 'error', message: 'Sensor voltage error detected' };
+    }
+
+    // Check if any sensor has extreme values
+    const sensors = [
+      sensorData.evaporatorPressure,
+      sensorData.compressorPressure,
+      sensorData.condenserPressure,
+      sensorData.expansionPressure,
+    ];
+
+    const errorCount = sensors.filter(sensor => getSensorStatus(sensor) === 'error').length;
+    const warningCount = sensors.filter(sensor => getSensorStatus(sensor) === 'warning').length;
+
+    if (errorCount > 0) {
+      return { status: 'error', message: `${errorCount} sensor(s) in error state` };
+    }
+
+    if (warningCount > 0) {
+      return { status: 'warning', message: `${warningCount} sensor(s) in warning range` };
+    }
+
+    return { status: 'normal', message: 'All sensors operating normally' };
+  };
+
+  const sensorHealth = getSensorHealthStatus();
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.title}>System Monitoring</Text>
+        <Text style={styles.subtitle}>Real-time Sensor Data & Analytics</Text>
+      </View>
+
+      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        {/* Connection & Health Status */}
+        <View style={styles.healthSection}>
+          <Text style={styles.sectionTitle}>Sensor Health</Text>
+          <View style={[styles.healthCard, styles[`${sensorHealth.status}Card`]]}>
+            <View style={styles.healthHeader}>
+              <View style={[styles.healthIndicator, styles[`${sensorHealth.status}Indicator`]]} />
+              <Text style={styles.healthTitle}>
+                {connected ? 'Connected' : 'Disconnected'}
+              </Text>
+            </View>
+            <Text style={styles.healthMessage}>{sensorHealth.message}</Text>
+            {connected && (
+              <Text style={styles.healthTimestamp}>
+                Last updated: {new Date(sensorData.timestamp).toLocaleTimeString()}
+              </Text>
+            )}
+          </View>
+        </View>
+
+        {/* Motor RPM - Prominent Display */}
+        <View style={styles.rpmSection}>
+          <Text style={styles.sectionTitle}>Motor Performance</Text>
+          <View style={styles.rpmCard}>
+            <Text style={styles.rpmLabel}>Motor RPM</Text>
+            <Text style={[styles.rpmValue, { color: getMotorStatus(sensorData.motorRPM) === 'error' ? '#F44336' : getMotorStatus(sensorData.motorRPM) === 'warning' ? '#FF9800' : '#4CAF50' }]}>
+              {sensorData.motorRPM.toFixed(0)}
+            </Text>
+            <Text style={styles.rpmUnit}>RPM</Text>
+            <View style={styles.rpmStatusBar}>
+              <View style={[
+                styles.rpmStatusFill,
+                { 
+                  width: `${Math.min(100, (sensorData.motorRPM / 3000) * 100)}%`,
+                  backgroundColor: getMotorStatus(sensorData.motorRPM) === 'error' ? '#F44336' : getMotorStatus(sensorData.motorRPM) === 'warning' ? '#FF9800' : '#4CAF50'
+                }
+              ]} />
+            </View>
+            <Text style={styles.rpmStatus}>
+              Status: {getMotorStatus(sensorData.motorRPM) === 'normal' ? 'Normal' : getMotorStatus(sensorData.motorRPM) === 'warning' ? 'Warning' : 'Error'}
+            </Text>
+          </View>
+        </View>
+
+        {/* Pressure Sensors Grid */}
+        <View style={styles.sensorsSection}>
+          <Text style={styles.sectionTitle}>Pressure Sensors</Text>
+          <View style={styles.sensorGrid}>
+            <SensorCard
+              title="Jacket Pressure (Pin 36)"
+              value={sensorData.evaporatorPressure}
+              unit="bars"
+              status={getSensorStatus(sensorData.evaporatorPressure)}
+            />
+            <SensorCard
+              title="Motor Pressure (Pin 39)"
+              value={sensorData.compressorPressure}
+              unit="bars"
+              status={getSensorStatus(sensorData.compressorPressure)}
+            />
+            <SensorCard
+              title="Box Pressure (Pin 34)"
+              value={sensorData.condenserPressure}
+              unit="bars"
+              status={getSensorStatus(sensorData.condenserPressure)}
+            />
+            <SensorCard
+              title="TXV Pressure (Pin 35)"
+              value={sensorData.expansionPressure}
+              unit="bars"
+              status={getSensorStatus(sensorData.expansionPressure)}
+            />
+          </View>
+        </View>
+
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#1E1E1E',
+  },
+  header: {
+    backgroundColor: '#2C2C2C',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#333333',
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+    textAlign: 'center',
+  },
+  subtitle: {
+    fontSize: 14,
+    color: '#B0B0B0',
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  content: {
+    flex: 1,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+  },
+  healthSection: {
+    marginBottom: 24,
+  },
+  rpmSection: {
+    marginBottom: 24,
+  },
+  sensorsSection: {
+    marginBottom: 24,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    marginBottom: 16,
+  },
+  healthCard: {
+    borderRadius: 8,
+    padding: 16,
+    borderLeftWidth: 4,
+  },
+  normalCard: {
+    backgroundColor: '#2C2C2C',
+    borderLeftColor: '#4CAF50',
+  },
+  warningCard: {
+    backgroundColor: '#2C2C2C',
+    borderLeftColor: '#FF9800',
+  },
+  errorCard: {
+    backgroundColor: '#2C2C2C',
+    borderLeftColor: '#F44336',
+  },
+  healthHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  healthIndicator: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    marginRight: 8,
+  },
+  normalIndicator: {
+    backgroundColor: '#4CAF50',
+  },
+  warningIndicator: {
+    backgroundColor: '#FF9800',
+  },
+  errorIndicator: {
+    backgroundColor: '#F44336',
+  },
+  healthTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+  healthMessage: {
+    fontSize: 14,
+    color: '#FFFFFF',
+    marginBottom: 4,
+  },
+  healthTimestamp: {
+    fontSize: 11,
+    color: '#888888',
+    fontStyle: 'italic',
+  },
+  rpmCard: {
+    backgroundColor: '#2C2C2C',
+    borderRadius: 8,
+    padding: 20,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  rpmLabel: {
+    fontSize: 16,
+    color: '#B0B0B0',
+    marginBottom: 8,
+  },
+  rpmValue: {
+    fontSize: 48,
+    fontWeight: 'bold',
+    marginBottom: 4,
+  },
+  rpmUnit: {
+    fontSize: 16,
+    color: '#B0B0B0',
+    marginBottom: 16,
+  },
+  rpmStatusBar: {
+    width: '100%',
+    height: 8,
+    backgroundColor: '#444444',
+    borderRadius: 4,
+    marginBottom: 12,
+    overflow: 'hidden',
+  },
+  rpmStatusFill: {
+    height: '100%',
+    borderRadius: 4,
+  },
+  rpmStatus: {
+    fontSize: 14,
+    color: '#FFFFFF',
+    fontWeight: '500',
+  },
+  sensorGrid: {
+    // Sensors will stack vertically for better mobile display
+  },
+});
+
+export default MonitoringScreen;

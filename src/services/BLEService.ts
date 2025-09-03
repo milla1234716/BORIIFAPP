@@ -1,6 +1,13 @@
 import { BleManager, Device } from 'react-native-ble-plx';
 import { PermissionsAndroid, Platform } from 'react-native';
 
+export interface SystemSteps {
+  electromagnet: boolean;
+  valve: boolean;
+  pressures: boolean;
+  pwm: boolean;
+}
+
 export interface SensorData {
   evaporatorPressure: number;
   compressorPressure: number;
@@ -8,6 +15,16 @@ export interface SensorData {
   expansionPressure: number;
   motorRPM: number;
   timestamp: number;
+  // System status fields
+  systemState: string;
+  systemStarted: boolean;
+  systemComplete: boolean;
+  steps: SystemSteps;
+  valvePosition: number;
+  sensorOk: boolean;
+  condenserFanOn: boolean;
+  alarmMessage: string;
+  isShuttingDown: boolean;
 }
 
 export interface DebugMessage {
@@ -32,7 +49,7 @@ class BLEService {
   private onDebugMessage: ((message: DebugMessage) => void) | null = null;
   private onConnectionStateChange: ((connected: boolean) => void) | null = null;
 
-  // ESP32 service and characteristic UUIDs
+  // FrostR Vest service and characteristic UUIDs
   private SERVICE_UUID = '12345678-1234-1234-1234-123456789abc';
   private SENSOR_CHARACTERISTIC_UUID = '12345678-1234-1234-1234-123456789abd';
   private CONTROL_CHARACTERISTIC_UUID = '12345678-1234-1234-1234-123456789abe';
@@ -92,24 +109,24 @@ class BLEService {
           return;
         }
 
-        if (device && device.name?.includes('ESP32')) {
+        if (device && device.name?.includes('FrostR')) {
           const existingDevice = this.discoveredDevices.find(d => d.id === device.id);
           if (!existingDevice) {
             const discoveredDevice: DiscoveredDevice = {
               id: device.id,
-              name: device.name || 'Unknown ESP32',
+              name: device.name || 'Unknown FrostR Vest',
               rssi: device.rssi || -100,
               device: device
             };
             this.discoveredDevices.push(discoveredDevice);
-            this.addDebugMessage(`Found ESP32 device: ${device.name}`);
+            this.addDebugMessage(`Found FrostR Vest device: ${device.name}`);
           }
         }
       });
 
       setTimeout(() => {
         this.bleManager.stopDeviceScan();
-        this.addDebugMessage(`Scan completed. Found ${this.discoveredDevices.length} ESP32 devices`);
+        this.addDebugMessage(`Scan completed. Found ${this.discoveredDevices.length} FrostR Vest devices`);
         resolve(this.discoveredDevices);
       }, 10000);
     });
@@ -186,14 +203,29 @@ class BLEService {
               
               const data = JSON.parse(jsonString);
               
-              // Parse sensor data - support both long and short field names
+              // Parse sensor data - exact field mapping from FrostR Vest
               const sensorData: SensorData = {
-                evaporatorPressure: data.evap || data.e || 0,
-                compressorPressure: data.comp || data.c || 0,
-                condenserPressure: data.cond || data.d || 0,
-                expansionPressure: data.exp || data.x || 0,
-                motorRPM: data.rpm || data.r || 0,
+                evaporatorPressure: data.e || 0,
+                compressorPressure: data.c || 0,
+                condenserPressure: data.d || 0,
+                expansionPressure: data.x || 0,
+                motorRPM: data.rpm || 0,
                 timestamp: Date.now(),
+                // System status fields
+                systemState: data.state || 'unknown',
+                systemStarted: data.started || false,
+                systemComplete: data.complete || false,
+                steps: {
+                  electromagnet: data.steps?.electromagnet || false,
+                  valve: data.steps?.valve || false,
+                  pressures: data.steps?.pressures || false,
+                  pwm: data.steps?.pwm || false,
+                },
+                valvePosition: data.valve_pos || 0,
+                sensorOk: data.sensor_ok || false,
+                condenserFanOn: data.fan || false,
+                alarmMessage: data.alarm || '',
+                isShuttingDown: data.shutdown || false,
               };
 
               if (this.onSensorDataReceived) {
@@ -227,7 +259,7 @@ class BLEService {
         Buffer.from(command, 'utf8').toString('base64')
       );
       
-      this.addDebugMessage('START command sent to ESP32');
+      this.addDebugMessage('START command sent to FrostR Vest');
     } catch (error) {
       this.addDebugMessage(`Failed to send start command: ${error}`, 'error');
     }
@@ -248,7 +280,7 @@ class BLEService {
         Buffer.from(command, 'utf8').toString('base64')
       );
       
-      this.addDebugMessage('STOP command sent to ESP32');
+      this.addDebugMessage('STOP command sent to FrostR Vest');
     } catch (error) {
       this.addDebugMessage(`Failed to send stop command: ${error}`, 'error');
     }
@@ -258,7 +290,7 @@ class BLEService {
     if (this.device) {
       try {
         await this.device.cancelConnection();
-        this.addDebugMessage('Disconnected from ESP32');
+        this.addDebugMessage('Disconnected from FrostR Vest');
       } catch (error) {
         this.addDebugMessage(`Disconnect error: ${error}`, 'error');
       }
