@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, SafeAreaView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, SafeAreaView, StatusBar } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DebugMessage } from '../services/BLEService';
 
 interface LogsScreenProps {
@@ -8,6 +9,7 @@ interface LogsScreenProps {
 }
 
 const LogsScreen: React.FC<LogsScreenProps> = ({ messages, onClear }) => {
+  const insets = useSafeAreaInsets();
   const [filterType, setFilterType] = useState<'all' | 'error' | 'warning' | 'info'>('all');
   const [searchText, setSearchText] = useState('');
   const [autoScroll, setAutoScroll] = useState(true);
@@ -51,7 +53,9 @@ const LogsScreen: React.FC<LogsScreenProps> = ({ messages, onClear }) => {
   }, [messages, autoScroll]);
 
   return (
-    <SafeAreaView style={styles.container}>
+    <>
+      <StatusBar barStyle="light-content" backgroundColor="#1E1E1E" />
+      <SafeAreaView style={[styles.container, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}>
       <View style={styles.header}>
         <Text style={styles.title}>Debug Logs</Text>
         <View style={styles.messageCounts}>
@@ -165,6 +169,7 @@ const LogsScreen: React.FC<LogsScreenProps> = ({ messages, onClear }) => {
         )}
       </ScrollView>
     </SafeAreaView>
+    </>
   );
 };
 

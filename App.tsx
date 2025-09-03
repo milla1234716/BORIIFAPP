@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { StatusBar, Alert } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import BLEService, { SensorData, DebugMessage, DiscoveredDevice } from './src/services/BLEService';
 import TabNavigator from './src/navigation/TabNavigator';
 
@@ -180,30 +181,32 @@ const App = () => {
 
 
   return (
-    <NavigationContainer>
-      <StatusBar barStyle="light-content" backgroundColor="#1E1E1E" />
-      <TabNavigator
-        sensorData={sensorData}
-        debugMessages={debugMessages}
-        connected={connected}
-        scanning={scanning}
-        systemRunning={systemRunning}
-        discoveredDevices={discoveredDevices}
-        showDeviceModal={showDeviceModal}
-        selectedDeviceId={selectedDeviceId}
-        connectedDeviceName={connectedDeviceName}
-        buttonState={buttonState}
-        remainingTime={remainingTime}
-        onConnect={handleConnect}
-        onDisconnect={handleDisconnect}
-        onStartSystem={handleStartSystem}
-        onStopSystem={handleStopSystem}
-        onDeviceSelect={handleDeviceSelect}
-        onScanAgain={handleScanAgain}
-        onCloseDeviceModal={() => setShowDeviceModal(false)}
-        onClearDebugMessages={clearDebugMessages}
-      />
-    </NavigationContainer>
+    <SafeAreaProvider>
+      <NavigationContainer>
+        <StatusBar barStyle="light-content" backgroundColor="#1E1E1E" />
+        <TabNavigator
+          sensorData={sensorData}
+          debugMessages={debugMessages}
+          connected={connected}
+          scanning={scanning}
+          systemRunning={systemRunning}
+          discoveredDevices={discoveredDevices}
+          showDeviceModal={showDeviceModal}
+          selectedDeviceId={selectedDeviceId}
+          connectedDeviceName={connectedDeviceName}
+          buttonState={buttonState}
+          remainingTime={remainingTime}
+          onConnect={handleConnect}
+          onDisconnect={handleDisconnect}
+          onStartSystem={handleStartSystem}
+          onStopSystem={handleStopSystem}
+          onDeviceSelect={handleDeviceSelect}
+          onScanAgain={handleScanAgain}
+          onCloseDeviceModal={() => setShowDeviceModal(false)}
+          onClearDebugMessages={clearDebugMessages}
+        />
+      </NavigationContainer>
+    </SafeAreaProvider>
   );
 };
 

@@ -6,7 +6,9 @@ import {
   SafeAreaView,
   ScrollView,
   Alert,
+  StatusBar,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SensorData, DiscoveredDevice } from '../services/BLEService';
 import ControlButton from '../components/ControlButton';
 import ConnectionStatus from '../components/ConnectionStatus';
@@ -51,6 +53,7 @@ const ControlScreen: React.FC<ControlScreenProps> = ({
   onScanAgain,
   onCloseDeviceModal,
 }) => {
+  const insets = useSafeAreaInsets();
   const handleSystemToggle = async () => {
     if (!connected) {
       Alert.alert('Not Connected', 'Please connect to FrostR Vest device first');
@@ -97,7 +100,9 @@ const ControlScreen: React.FC<ControlScreenProps> = ({
   const systemStateInfo = getSystemStateInfo();
 
   return (
-    <SafeAreaView style={styles.container}>
+    <>
+      <StatusBar barStyle="light-content" backgroundColor="#1E1E1E" />
+      <SafeAreaView style={[styles.container, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}>
       <View style={styles.header}>
         <Text style={styles.title}>System Control</Text>
         <Text style={styles.subtitle}>Manual Operations & Status</Text>
@@ -208,6 +213,7 @@ const ControlScreen: React.FC<ControlScreenProps> = ({
         scanning={scanning}
       />
     </SafeAreaView>
+    </>
   );
 };
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DashboardScreen from '../screens/DashboardScreen';
 import ControlScreen from '../screens/ControlScreen';
 import MonitoringScreen from '../screens/MonitoringScreen';
@@ -52,6 +53,7 @@ const TabNavigator: React.FC<TabNavigatorProps> = ({
   onCloseDeviceModal,
   onClearDebugMessages,
 }) => {
+  const insets = useSafeAreaInsets();
   const getTabIcon = (name: string, focused: boolean) => {
     const color = focused ? '#FF6B35' : '#888888';
     switch (name) {
@@ -78,6 +80,8 @@ const TabNavigator: React.FC<TabNavigatorProps> = ({
           backgroundColor: '#2C2C2C',
           borderTopColor: '#333333',
           borderTopWidth: 1,
+          paddingBottom: insets.bottom,
+          height: 60 + insets.bottom,
         },
         headerShown: false,
         tabBarLabelStyle: {

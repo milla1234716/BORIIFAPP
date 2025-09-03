@@ -5,8 +5,10 @@ import {
   StyleSheet,
   SafeAreaView,
   ScrollView,
+  StatusBar,
 } from 'react-native';
-import {
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type {
   SensorData,
   DiscoveredDevice,
 } from '../services/BLEService';
@@ -23,6 +25,7 @@ interface DashboardScreenProps {
   scanning: boolean;
   discoveredDevices: DiscoveredDevice[];
   showDeviceModal: boolean;
+  selectedDeviceId: string | null;
   connectedDeviceName: string;
   onConnect: () => void;
   onDisconnect: () => void;
@@ -37,6 +40,7 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({
   scanning,
   discoveredDevices,
   showDeviceModal,
+  selectedDeviceId,
   connectedDeviceName,
   onConnect,
   onDisconnect,
@@ -44,9 +48,12 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({
   onScanAgain,
   onCloseDeviceModal,
 }) => {
+  const insets = useSafeAreaInsets();
 
   return (
-    <SafeAreaView style={styles.container}>
+    <>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
+      <SafeAreaView style={[styles.container, { paddingTop: insets.top + SPACING.md }]}>
       <BrandedHeader 
         title="FrostR Dashboard"
         subtitle="Powered by Boriif Tech LLC"
@@ -65,16 +72,16 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({
         <View style={styles.systemStatusSection}>
           <Text style={styles.sectionTitle}>System Overview</Text>
           <SystemStatusCard
-            systemState={sensorData.systemState}
-            systemStarted={sensorData.systemStarted}
-            systemComplete={sensorData.systemComplete}
-            isShuttingDown={sensorData.isShuttingDown}
+            systemState={(sensorData as any).systemState || 'unknown'}
+            systemStarted={(sensorData as any).systemStarted || false}
+            systemComplete={(sensorData as any).systemComplete || false}
+            isShuttingDown={(sensorData as any).isShuttingDown || false}
           />
           <SystemControlsCard
-            steps={sensorData.steps}
-            valvePosition={sensorData.valvePosition}
-            sensorOk={sensorData.sensorOk}
-            condenserFanOn={sensorData.condenserFanOn}
+            steps={(sensorData as any).steps || {electromagnet: false, valve: false, pressures: false, pwm: false}}
+            valvePosition={(sensorData as any).valvePosition || 0}
+            sensorOk={(sensorData as any).sensorOk || false}
+            condenserFanOn={(sensorData as any).condenserFanOn || false}
           />
         </View>
       </ScrollView>
@@ -88,6 +95,7 @@ const DashboardScreen: React.FC<DashboardScreenProps> = ({
         scanning={scanning}
       />
     </SafeAreaView>
+    </>
   );
 };
 

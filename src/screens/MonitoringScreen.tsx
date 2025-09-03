@@ -5,7 +5,9 @@ import {
   StyleSheet,
   SafeAreaView,
   ScrollView,
+  StatusBar,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SensorData } from '../services/BLEService';
 import SensorCard from '../components/SensorCard';
 
@@ -18,6 +20,7 @@ const MonitoringScreen: React.FC<MonitoringScreenProps> = ({
   sensorData,
   connected,
 }) => {
+  const insets = useSafeAreaInsets();
   const getSensorStatus = (value: number): 'normal' | 'warning' | 'error' => {
     if (value < 0 || value > 100) return 'error';
     if (value > 80) return 'warning';
@@ -66,7 +69,9 @@ const MonitoringScreen: React.FC<MonitoringScreenProps> = ({
   const sensorHealth = getSensorHealthStatus();
 
   return (
-    <SafeAreaView style={styles.container}>
+    <>
+      <StatusBar barStyle="light-content" backgroundColor="#1E1E1E" />
+      <SafeAreaView style={[styles.container, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}>
       <View style={styles.header}>
         <Text style={styles.title}>System Monitoring</Text>
         <Text style={styles.subtitle}>Real-time Sensor Data & Analytics</Text>
@@ -149,6 +154,7 @@ const MonitoringScreen: React.FC<MonitoringScreenProps> = ({
 
       </ScrollView>
     </SafeAreaView>
+    </>
   );
 };
 
