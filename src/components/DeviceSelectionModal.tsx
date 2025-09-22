@@ -48,13 +48,11 @@ const DeviceSelectionModal: React.FC<DeviceSelectionModalProps> = ({
     >
       <View style={styles.deviceInfo}>
         <Text style={styles.deviceName}>{item.name}</Text>
-        <Text style={styles.deviceId}>ID: {item.id.substring(0, 8)}...</Text>
       </View>
       <View style={styles.signalInfo}>
         <Text style={[styles.signalStrength, { color: getSignalColor(item.rssi) }]}>
           {getSignalStrength(item.rssi)}
         </Text>
-        <Text style={styles.rssi}>{item.rssi} dBm</Text>
       </View>
       <TouchableOpacity
         style={styles.connectButton}
@@ -235,10 +233,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginBottom: 4,
   },
-  deviceId: {
-    color: '#B0B0B0',
-    fontSize: 12,
-  },
   signalInfo: {
     alignItems: 'flex-end',
     marginRight: 16,
@@ -246,11 +240,6 @@ const styles = StyleSheet.create({
   signalStrength: {
     fontSize: 14,
     fontWeight: '600',
-    marginBottom: 2,
-  },
-  rssi: {
-    color: '#B0B0B0',
-    fontSize: 12,
   },
   connectButton: {
     backgroundColor: '#FF6B35',

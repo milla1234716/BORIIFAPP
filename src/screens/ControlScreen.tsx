@@ -179,25 +179,34 @@ const ControlScreen: React.FC<ControlScreenProps> = ({
               <Text style={styles.quickInfoValue}>{sensorData.motorRPM}</Text>
             </View>
             <View style={styles.quickInfoItem}>
+              <Text style={styles.quickInfoLabel}>Battery</Text>
+              <Text style={[
+                styles.quickInfoValue,
+                { color: (sensorData.battery || 0) > 40 ? '#4CAF50' : (sensorData.battery || 0) > 20 ? '#FF9800' : '#F44336' }
+              ]}>
+                {(sensorData.battery || 0).toFixed(1)}%
+              </Text>
+            </View>
+            <View style={styles.quickInfoItem}>
+              <Text style={styles.quickInfoLabel}>EM</Text>
+              <Text style={[
+                styles.quickInfoValue,
+                { color: (sensorData as any).steps?.electromagnet ? '#4CAF50' : '#F44336' }
+              ]}>
+                {(sensorData as any).steps?.electromagnet ? 'ON' : 'OFF'}
+              </Text>
+            </View>
+            <View style={styles.quickInfoItem}>
               <Text style={styles.quickInfoLabel}>Valve Position</Text>
               <Text style={styles.quickInfoValue}>{sensorData.valvePosition}°</Text>
             </View>
             <View style={styles.quickInfoItem}>
-              <Text style={styles.quickInfoLabel}>Condenser Fan</Text>
+              <Text style={styles.quickInfoLabel}>Fan</Text>
               <Text style={[
                 styles.quickInfoValue,
                 { color: sensorData.condenserFanOn ? '#4CAF50' : '#F44336' }
               ]}>
                 {sensorData.condenserFanOn ? 'ON' : 'OFF'}
-              </Text>
-            </View>
-            <View style={styles.quickInfoItem}>
-              <Text style={styles.quickInfoLabel}>Sensors</Text>
-              <Text style={[
-                styles.quickInfoValue,
-                { color: sensorData.sensorOk ? '#4CAF50' : '#F44336' }
-              ]}>
-                {sensorData.sensorOk ? 'OK' : 'ERROR'}
               </Text>
             </View>
           </View>

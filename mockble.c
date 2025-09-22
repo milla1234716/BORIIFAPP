@@ -44,6 +44,20 @@ const float EXP_PRESSURE_MAX = 12.0;    // bar
 const float RPM_MIN = 2000.0;           // RPM
 const float RPM_MAX = 3500.0;           // RPM
 
+// Temperature simulation ranges (°C)
+const float TEMP1_MIN = 20.0;           // Inlet temp
+const float TEMP1_MAX = 35.0;           // Inlet temp
+const float TEMP2_MIN = 25.0;           // Outlet temp
+const float TEMP2_MAX = 45.0;           // Outlet temp
+const float TEMP3_MIN = 18.0;           // Ambient temp
+const float TEMP3_MAX = 30.0;           // Ambient temp
+const float TEMP4_MIN = 30.0;           // Motor temp
+const float TEMP4_MAX = 50.0;           // Motor temp
+
+// Battery simulation
+const float BATTERY_MIN = 15.0;         // Battery percentage
+const float BATTERY_MAX = 100.0;        // Battery percentage
+
 // =============================================================================
 // GLOBAL VARIABLES
 // =============================================================================
@@ -62,6 +76,15 @@ float condenserPressure = 22.8;
 float expansionPressure = 8.3;
 float currentRPM = 2850.0;
 int valvePosition = 0;
+
+// Temperature sensor data (°C)
+float temperature1 = 25.5;  // Inlet temperature
+float temperature2 = 30.2;  // Outlet temperature  
+float temperature3 = 22.8;  // Ambient temperature
+float temperature4 = 35.4;  // Motor temperature
+
+// Battery data
+float batteryPercentage = 85.0;
 
 // System State
 bool systemRunning = false;
@@ -157,6 +180,16 @@ void sendSensorData() {
     doc["cond"] = round(condenserPressure * 100.0) / 100.0;
     doc["exp"] = round(expansionPressure * 100.0) / 100.0;
     doc["rpm"] = round(currentRPM * 10.0) / 10.0;             // Round to 1 decimal place
+    
+    // Temperature sensor data
+    doc["temp1"] = round(temperature1 * 10.0) / 10.0;         // Round to 1 decimal place
+    doc["temp2"] = round(temperature2 * 10.0) / 10.0;
+    doc["temp3"] = round(temperature3 * 10.0) / 10.0;
+    doc["temp4"] = round(temperature4 * 10.0) / 10.0;
+    
+    // Battery data
+    doc["battery"] = round(batteryPercentage * 10.0) / 10.0;  // Round to 1 decimal place
+    
     doc["timestamp"] = millis();
 
     String jsonString;
@@ -210,12 +243,59 @@ void simulateSensorReadings() {
         currentRPM = 0.0;
     }
     
+    // Simulate temperature sensors (vary with system state and ambient conditions)
+    float timeFactorTemp = sin(currentTime / 15000.0);  // Temperature variation factor
+    
+    // Inlet temperature (varies with ambient conditions)
+    temperature1 = TEMP1_MIN + (TEMP1_MAX - TEMP1_MIN) * (0.6 + 0.3 * timeFactorTemp + 0.1 * timeFactorFast);
+    
+    // Outlet temperature (higher when system running)
+    if (systemRunning) {
+        temperature2 = TEMP2_MIN + (TEMP2_MAX - TEMP2_MIN) * (0.7 + 0.2 * timeFactorTemp + 0.1 * timeFactorFast);
+    } else {
+        temperature2 = temperature1 + 2.0 + 1.0 * timeFactorFast;  // Slightly warmer than inlet
+    }
+    
+    // Ambient temperature (slow variation)
+    temperature3 = TEMP3_MIN + (TEMP3_MAX - TEMP3_MIN) * (0.5 + 0.4 * timeFactorSlow + 0.1 * timeFactorTemp);
+    
+    // Motor temperature (higher when running, correlates with RPM)
+    if (systemRunning && !emergencyStop) {
+        float rpmFactor = currentRPM / RPM_MAX;  // 0 to 1 based on RPM
+        temperature4 = TEMP4_MIN + (TEMP4_MAX - TEMP4_MIN) * (0.6 + 0.3 * rpmFactor + 0.1 * timeFactorFast);
+    } else {
+        temperature4 = temperature3 + 5.0 + 2.0 * timeFactorFast;  // Ambient + some heat
+    }
+    
+    // Battery simulation (slow discharge, faster when system running)
+    float batteryDrainRate = systemRunning ? 0.02 : 0.005;  // Drain rate per minute
+    static unsigned long lastBatteryUpdate = 0;
+    if (currentTime - lastBatteryUpdate > 60000) {  // Update every minute
+        batteryPercentage -= batteryDrainRate;
+        lastBatteryUpdate = currentTime;
+        
+        // Reset battery if it gets too low (simulate charging)
+        if (batteryPercentage < BATTERY_MIN) {
+            batteryPercentage = BATTERY_MAX;
+            sendDebugMessage("INFO", "Battery recharged to 100%");
+        }
+    }
+    
     // Clamp values to realistic ranges
     evaporatorPressure = max(0.0f, min(50.0f, evaporatorPressure));
     compressorPressure = max(0.0f, min(50.0f, compressorPressure));
     condenserPressure = max(0.0f, min(50.0f, condenserPressure));
     expansionPressure = max(0.0f, min(50.0f, expansionPressure));
     currentRPM = max(0.0f, min(4000.0f, currentRPM));
+    
+    // Clamp temperature values
+    temperature1 = max(0.0f, min(60.0f, temperature1));
+    temperature2 = max(0.0f, min(60.0f, temperature2));
+    temperature3 = max(0.0f, min(60.0f, temperature3));
+    temperature4 = max(0.0f, min(80.0f, temperature4));
+    
+    // Clamp battery value
+    batteryPercentage = max(0.0f, min(100.0f, batteryPercentage));
 }
 
 void handleSystemStartup() {

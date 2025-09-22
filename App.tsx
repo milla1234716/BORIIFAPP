@@ -16,6 +16,13 @@ const App = () => {
     expansionPressure: 0,
     motorRPM: 0,
     timestamp: 0,
+    // Temperature sensors with default values
+    temp1: 0,
+    temp2: 0,
+    temp3: 0,
+    temp4: 0,
+    // Battery status with default value
+    battery: 0,
     // System status fields with default values
     systemState: 'unknown',
     systemStarted: false,

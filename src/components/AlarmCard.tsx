@@ -1,94 +1,177 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useRef, useEffect } from 'react';
+import { View, Text, StyleSheet, Animated, TouchableOpacity, Linking } from 'react-native';
+import AlarmUtils from '../utils/AlarmUtils';
 
 interface AlarmCardProps {
   alarmMessage: string;
   isShuttingDown: boolean;
+  onAlarmStateChange?: (isActive: boolean, severity: string) => void;
 }
 
 const AlarmCard: React.FC<AlarmCardProps> = ({
   alarmMessage,
   isShuttingDown,
+  onAlarmStateChange,
 }) => {
-  const hasAlarm = alarmMessage && alarmMessage.trim() !== '' && alarmMessage !== 'OK';
-  const showCritical = isShuttingDown || (hasAlarm && alarmMessage.toLowerCase().includes('error'));
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const scaleAnim = useRef(new Animated.Value(1)).current;
 
-  if (!hasAlarm && !isShuttingDown) {
-    // Show normal status when no alarms
-    return (
-      <View style={[styles.card, styles.normalCard]}>
-        <View style={styles.header}>
-          <View style={[styles.statusIndicator, styles.normalIndicator]} />
-          <Text style={styles.title}>System Status</Text>
-        </View>
-        <Text style={styles.normalMessage}>✓ All systems normal</Text>
-      </View>
-    );
-  }
+  // Parse alarm state using AlarmUtils
+  const alarmState = AlarmUtils.parseAlarmMessage(alarmMessage);
+  const finalAlarmState = isShuttingDown ? {
+    ...alarmState,
+    isActive: true,
+    severity: 'critical' as const,
+    displayMessage: 'System shutdown in progress...',
+    shouldPlaySound: true,
+  } : alarmState;
 
-  const getAlarmSeverity = (): 'critical' | 'warning' | 'info' => {
-    if (isShuttingDown) return 'critical';
-    if (!hasAlarm) return 'info';
+  // Handle alarm state changes
+  useEffect(() => {
+    const transition = AlarmUtils.analyzeAlarmTransition(alarmMessage);
     
-    const message = alarmMessage.toLowerCase();
-    if (message.includes('error') || message.includes('fault') || message.includes('emergency')) {
-      return 'critical';
+    // Notify parent of alarm state change
+    if (onAlarmStateChange) {
+      onAlarmStateChange(finalAlarmState.isActive, finalAlarmState.severity);
     }
-    if (message.includes('warning') || message.includes('caution') || message.includes('high') || message.includes('low')) {
-      return 'warning';
+  }, [alarmMessage, isShuttingDown, finalAlarmState.isActive, finalAlarmState.severity, onAlarmStateChange]);
+
+  // Animation effects
+  useEffect(() => {
+    let pulseAnimation: Animated.CompositeAnimation | null = null;
+
+    if (finalAlarmState.isActive) {
+      // Scale up for active alarms
+      Animated.timing(scaleAnim, {
+        toValue: 1.02,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+
+      // Pulse animation for critical alarms
+      if (finalAlarmState.severity === 'critical') {
+        pulseAnimation = Animated.loop(
+          Animated.sequence([
+            Animated.timing(pulseAnim, {
+              toValue: 1.1,
+              duration: 800,
+              useNativeDriver: true,
+            }),
+            Animated.timing(pulseAnim, {
+              toValue: 1,
+              duration: 800,
+              useNativeDriver: true,
+            }),
+          ])
+        );
+        pulseAnimation.start();
+      }
+    } else {
+      // Reset animations for normal state
+      Animated.timing(scaleAnim, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }).start();
+      
+      Animated.timing(pulseAnim, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }).start();
     }
-    return 'info';
+
+    // Cleanup function
+    return () => {
+      if (pulseAnimation) {
+        pulseAnimation.stop();
+      }
+    };
+  }, [finalAlarmState.isActive, finalAlarmState.severity, scaleAnim, pulseAnim]);
+
+  // Fade in animation on mount
+  useEffect(() => {
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 500,
+      useNativeDriver: true,
+    }).start();
+  }, [fadeAnim]);
+
+  const handleAlarmReferencePress = () => {
+    const url = AlarmUtils.getAlarmReferenceUrl(finalAlarmState.alarmCode);
+    Linking.openURL(url).catch(err => {
+      console.error('Failed to open alarm reference URL:', err);
+    });
   };
 
-  const severity = getAlarmSeverity();
-
-  const getAlarmIcon = (): string => {
-    switch (severity) {
-      case 'critical': return '🚨';
-      case 'warning': return '⚠️';
-      default: return 'ℹ️';
-    }
-  };
+  const alarmIcon = AlarmUtils.getAlarmIcon(finalAlarmState.severity);
+  const alarmColor = AlarmUtils.getAlarmColor(finalAlarmState.severity);
 
   const getAlarmTitle = (): string => {
     if (isShuttingDown) return 'System Shutdown';
-    switch (severity) {
+    switch (finalAlarmState.severity) {
       case 'critical': return 'CRITICAL ALARM';
-      case 'warning': return 'Warning';
-      default: return 'System Alert';
+      case 'warning': return 'Warning Alert';
+      case 'info': return 'System Alert';
+      case 'normal': return 'System Status';
+      default: return 'System Status';
     }
   };
 
-  const getDisplayMessage = (): string => {
-    if (isShuttingDown) return 'System shutdown in progress...';
-    return alarmMessage;
-  };
-
   return (
-    <View style={[styles.card, styles[`${severity}Card`]]}>
+    <Animated.View style={[
+      styles.card,
+      styles[`${finalAlarmState.severity}Card`],
+      {
+        opacity: fadeAnim,
+        transform: [
+          { scale: finalAlarmState.severity === 'critical' ? pulseAnim : scaleAnim }
+        ]
+      }
+    ]}>
       <View style={styles.header}>
-        <View style={[styles.statusIndicator, styles[`${severity}Indicator`]]} />
-        <Text style={[styles.title, styles[`${severity}Title`]]}>
-          {getAlarmIcon()} {getAlarmTitle()}
+        <View style={[
+          styles.statusIndicator, 
+          { backgroundColor: alarmColor }
+        ]} />
+        <Text style={[styles.title, styles[`${finalAlarmState.severity}Title`]]}>
+          {alarmIcon} {getAlarmTitle()}
         </Text>
       </View>
       
-      <Text style={[styles.message, styles[`${severity}Message`]]}>
-        {getDisplayMessage()}
+      <Text style={[styles.message, styles[`${finalAlarmState.severity}Message`]]}>
+        {finalAlarmState.displayMessage}
       </Text>
       
-      {severity === 'critical' && (
-        <View style={styles.criticalBanner}>
+      {finalAlarmState.isActive && (
+        <TouchableOpacity 
+          style={styles.referenceButton}
+          onPress={handleAlarmReferencePress}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.referenceButtonText}>
+            📖 View Alarm Reference Guide
+          </Text>
+        </TouchableOpacity>
+      )}
+      
+      {finalAlarmState.severity === 'critical' && (
+        <Animated.View style={[
+          styles.criticalBanner,
+          { transform: [{ scale: pulseAnim }] }
+        ]}>
           <Text style={styles.criticalBannerText}>
             IMMEDIATE ATTENTION REQUIRED
           </Text>
-        </View>
+        </Animated.View>
       )}
       
       <Text style={styles.timestamp}>
         Last updated: {new Date().toLocaleTimeString()}
       </Text>
-    </View>
+    </Animated.View>
   );
 };
 
@@ -199,6 +282,20 @@ const styles = StyleSheet.create({
     color: '#888888',
     fontStyle: 'italic',
     textAlign: 'right',
+  },
+  referenceButton: {
+    backgroundColor: '#2196F3',
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 6,
+    marginTop: 12,
+    marginBottom: 8,
+    alignItems: 'center',
+  },
+  referenceButtonText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
   },
 });
 

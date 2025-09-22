@@ -15,6 +15,13 @@ export interface SensorData {
   expansionPressure: number;
   motorRPM: number;
   timestamp: number;
+  // Temperature sensors
+  temp1: number;
+  temp2: number;
+  temp3: number;
+  temp4: number;
+  // Battery status
+  battery: number;
   // System status fields
   systemState: string;
   systemStarted: boolean;
@@ -211,6 +218,13 @@ class BLEService {
                 expansionPressure: data.x || 0,
                 motorRPM: data.rpm || 0,
                 timestamp: Date.now(),
+                // Temperature sensors
+                temp1: data.temp1 || 0,
+                temp2: data.temp2 || 0,
+                temp3: data.temp3 || 0,
+                temp4: data.temp4 || 0,
+                // Battery status
+                battery: data.battery || 0,
                 // System status fields
                 systemState: data.state || 'unknown',
                 systemStarted: data.started || false,
@@ -232,7 +246,7 @@ class BLEService {
                 this.onSensorDataReceived(sensorData);
               }
               
-              this.addDebugMessage(`Data received: RPM=${sensorData.motorRPM}, Evap=${sensorData.evaporatorPressure}PSI, Comp=${sensorData.compressorPressure}PSI, Cond=${sensorData.condenserPressure}PSI, Exp=${sensorData.expansionPressure}PSI`);
+              this.addDebugMessage(`Data received: RPM=${sensorData.motorRPM}, Battery=${sensorData.battery}%, Temp1=${sensorData.temp1}°C, Evap=${sensorData.evaporatorPressure}bar`);
             } catch (parseError) {
               this.addDebugMessage(`Data parsing error: ${parseError}`, 'error');
             }

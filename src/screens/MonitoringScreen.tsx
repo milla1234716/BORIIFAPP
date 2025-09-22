@@ -10,6 +10,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SensorData } from '../services/BLEService';
 import SensorCard from '../components/SensorCard';
+import TemperatureCard from '../components/TemperatureCard';
+import BatteryStatusCard from '../components/BatteryStatusCard';
+import CompactBatteryCard from '../components/CompactBatteryCard';
+import CompactMotorCard from '../components/CompactMotorCard';
+import { isSmallScreen, wp } from '../utils/responsive';
 
 interface MonitoringScreenProps {
   sensorData: SensorData;
@@ -32,6 +37,13 @@ const MonitoringScreen: React.FC<MonitoringScreenProps> = ({
     if (rpm === 0) return 'warning';
     if (rpm > 5000) return 'error';
     if (rpm > 4000) return 'warning';
+    return 'normal';
+  };
+
+  const getTemperatureStatus = (temp: number): 'normal' | 'warning' | 'critical' => {
+    if (temp < 0 || temp > 60) return 'critical';
+    if (temp > 45) return 'critical';
+    if (temp > 35) return 'warning';
     return 'normal';
   };
 
@@ -97,27 +109,25 @@ const MonitoringScreen: React.FC<MonitoringScreenProps> = ({
           </View>
         </View>
 
-        {/* Motor RPM - Prominent Display */}
-        <View style={styles.rpmSection}>
-          <Text style={styles.sectionTitle}>Motor Performance</Text>
-          <View style={styles.rpmCard}>
-            <Text style={styles.rpmLabel}>Motor RPM</Text>
-            <Text style={[styles.rpmValue, { color: getMotorStatus(sensorData.motorRPM) === 'error' ? '#F44336' : getMotorStatus(sensorData.motorRPM) === 'warning' ? '#FF9800' : '#4CAF50' }]}>
-              {sensorData.motorRPM.toFixed(0)}
-            </Text>
-            <Text style={styles.rpmUnit}>RPM</Text>
-            <View style={styles.rpmStatusBar}>
-              <View style={[
-                styles.rpmStatusFill,
-                { 
-                  width: `${Math.min(100, (sensorData.motorRPM / 3000) * 100)}%`,
-                  backgroundColor: getMotorStatus(sensorData.motorRPM) === 'error' ? '#F44336' : getMotorStatus(sensorData.motorRPM) === 'warning' ? '#FF9800' : '#4CAF50'
-                }
-              ]} />
+        {/* Power Management & Motor Performance - Side by Side */}
+        <View style={styles.compactSection}>
+          <Text style={styles.sectionTitle}>Performance Overview</Text>
+          <View style={[
+            styles.compactContainer, 
+            isSmallScreen() ? styles.verticalStack : styles.horizontalStack
+          ]}>
+            <View style={[
+              styles.compactCard,
+              isSmallScreen() ? styles.fullWidth : styles.halfWidth
+            ]}>
+              <CompactBatteryCard batteryPercentage={sensorData.battery || 0} />
             </View>
-            <Text style={styles.rpmStatus}>
-              Status: {getMotorStatus(sensorData.motorRPM) === 'normal' ? 'Normal' : getMotorStatus(sensorData.motorRPM) === 'warning' ? 'Warning' : 'Error'}
-            </Text>
+            <View style={[
+              styles.compactCard,
+              isSmallScreen() ? styles.fullWidth : styles.halfWidth
+            ]}>
+              <CompactMotorCard motorRPM={sensorData.motorRPM || 0} />
+            </View>
           </View>
         </View>
 
@@ -126,28 +136,55 @@ const MonitoringScreen: React.FC<MonitoringScreenProps> = ({
           <Text style={styles.sectionTitle}>Pressure Sensors</Text>
           <View style={styles.sensorGrid}>
             <SensorCard
-              title="Jacket Pressure (Pin 36)"
+              title="Jacket Pressure"
               value={sensorData.evaporatorPressure}
               unit="bars"
               status={getSensorStatus(sensorData.evaporatorPressure)}
             />
             <SensorCard
-              title="Motor Pressure (Pin 39)"
+              title="Motor Pressure"
               value={sensorData.compressorPressure}
               unit="bars"
               status={getSensorStatus(sensorData.compressorPressure)}
             />
             <SensorCard
-              title="Box Pressure (Pin 34)"
+              title="Box Pressure"
               value={sensorData.condenserPressure}
               unit="bars"
               status={getSensorStatus(sensorData.condenserPressure)}
             />
             <SensorCard
-              title="TXV Pressure (Pin 35)"
+              title="TXV Pressure"
               value={sensorData.expansionPressure}
               unit="bars"
               status={getSensorStatus(sensorData.expansionPressure)}
+            />
+          </View>
+        </View>
+
+        {/* Temperature Sensors Grid */}
+        <View style={styles.sensorsSection}>
+          <Text style={styles.sectionTitle}>Temperature Sensors</Text>
+          <View style={styles.sensorGrid}>
+            <TemperatureCard
+              title="Jacket Temperature"
+              value={sensorData.temp1 || 0}
+              status={getTemperatureStatus(sensorData.temp1 || 0)}
+            />
+            <TemperatureCard
+              title="Motor Temperature"
+              value={sensorData.temp2 || 0}
+              status={getTemperatureStatus(sensorData.temp2 || 0)}
+            />
+            <TemperatureCard
+              title="Box Temperature"
+              value={sensorData.temp3 || 0}
+              status={getTemperatureStatus(sensorData.temp3 || 0)}
+            />
+            <TemperatureCard
+              title="TXV Temperature"
+              value={sensorData.temp4 || 0}
+              status={getTemperatureStatus(sensorData.temp4 || 0)}
             />
           </View>
         </View>
@@ -299,6 +336,29 @@ const styles = StyleSheet.create({
   },
   sensorGrid: {
     // Sensors will stack vertically for better mobile display
+  },
+  compactSection: {
+    marginBottom: 24,
+  },
+  compactContainer: {
+    marginBottom: 8,
+  },
+  horizontalStack: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  verticalStack: {
+    flexDirection: 'column',
+  },
+  compactCard: {
+    marginBottom: 8,
+  },
+  halfWidth: {
+    width: '48%',
+  },
+  fullWidth: {
+    width: '100%',
   },
 });
 

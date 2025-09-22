@@ -37,7 +37,7 @@ const SystemControlsCard: React.FC<SystemControlsCardProps> = ({
               styles.statusIndicator, 
               { backgroundColor: getStatusColor(steps.electromagnet) }
             ]} />
-            <Text style={styles.controlLabel}>Electromagnet</Text>
+            <Text style={styles.controlLabel}>EM</Text>
           </View>
           <Text style={[
             styles.controlValue,
@@ -54,7 +54,7 @@ const SystemControlsCard: React.FC<SystemControlsCardProps> = ({
               styles.statusIndicator, 
               { backgroundColor: getStatusColor(condenserFanOn) }
             ]} />
-            <Text style={styles.controlLabel}>Condenser Fan</Text>
+            <Text style={styles.controlLabel}>Fan</Text>
           </View>
           <Text style={[
             styles.controlValue,
@@ -108,7 +108,7 @@ const SystemControlsCard: React.FC<SystemControlsCardProps> = ({
               styles.stepIndicator,
               { backgroundColor: getStatusColor(steps.electromagnet) }
             ]} />
-            <Text style={styles.stepLabel}>Electromagnet</Text>
+            <Text style={styles.stepLabel}>EM</Text>
           </View>
           
           <View style={styles.stepItem}>
