@@ -16,7 +16,7 @@ const SystemControlsCard: React.FC<SystemControlsCardProps> = ({
   condenserFanOn,
 }) => {
   const getStatusColor = (isActive: boolean, isOk: boolean = true): string => {
-    if (!isOk) return '#F44336'; // Red for error
+    if (!isOk) return '#FF6B35'; // Orangish for error
     if (isActive) return '#4CAF50'; // Green for active
     return '#9E9E9E'; // Gray for inactive
   };

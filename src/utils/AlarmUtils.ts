@@ -23,7 +23,7 @@ export class AlarmUtils {
    */
   static parseAlarmMessage(alarmMessage: string): AlarmState {
     const normalizedMessage = (alarmMessage || '').trim().toLowerCase();
-    
+
     // Check for "alarm0" which indicates normal state
     if (normalizedMessage === 'alarm0' || normalizedMessage === '' || normalizedMessage === 'ok') {
       return {
@@ -35,13 +35,12 @@ export class AlarmUtils {
       };
     }
 
-    // Extract alarm code (alarm1, alarm2, etc.)
-    const alarmCodeMatch = normalizedMessage.match(/alarm(\d+)/);
-    const alarmCode = alarmCodeMatch ? `alarm${alarmCodeMatch[1]}` : normalizedMessage;
-    
-    // Determine severity based on alarm code or content
+    // Enhanced alarm number extraction - handles various formats
+    const alarmCode = this.extractAlarmCode(normalizedMessage);
+
+    // Determine severity based on alarm number
     const severity = this.determineSeverity(normalizedMessage);
-    
+
     return {
       isActive: true,
       severity,
@@ -52,81 +51,76 @@ export class AlarmUtils {
   }
 
   /**
-   * Determines the severity level of an alarm
+   * Extracts and validates alarm code from message
+   * @param message Normalized alarm message
+   * @returns Validated alarm code
+   */
+  private static extractAlarmCode(message: string): string {
+    // Try to match various alarm formats: alarm1, alarm01, alarm001, etc.
+    const alarmCodeMatch = message.match(/alarm(\d+)/);
+
+    if (alarmCodeMatch) {
+      const alarmNumber = parseInt(alarmCodeMatch[1], 10);
+
+      // Validate alarm number is within expected range
+      if (alarmNumber >= 0 && alarmNumber <= 999) {
+        return `alarm${alarmNumber}`;
+      }
+    }
+
+    // Fallback for non-standard formats
+    return message || 'unknown_alarm';
+  }
+
+  /**
+   * Determines the severity level of an alarm based on alarm number
    * @param message Normalized alarm message
    * @returns Severity level
    */
   private static determineSeverity(message: string): 'info' | 'warning' | 'critical' {
-    // Critical conditions
-    if (message.includes('emergency') || 
-        message.includes('fault') || 
-        message.includes('error') ||
-        message.includes('critical') ||
-        message.includes('shutdown') ||
-        this.isCriticalAlarmCode(message)) {
-      return 'critical';
+    // Extract alarm number from the message
+    const alarmCodeMatch = message.match(/alarm(\d+)/);
+
+    if (alarmCodeMatch) {
+      const alarmNumber = parseInt(alarmCodeMatch[1], 10);
+
+      // Number-based severity determination
+      if (alarmNumber >= 1 && alarmNumber <= 50) {
+        return 'critical'; // Red alarms (1-50)
+      } else if (alarmNumber >= 51 && alarmNumber <= 100) {
+        return 'warning'; // Yellow alarms (51-100)
+      }
     }
 
-    // Warning conditions
-    if (message.includes('warning') || 
-        message.includes('caution') || 
-        message.includes('high') || 
-        message.includes('low') ||
-        message.includes('pressure') ||
-        message.includes('temperature') ||
-        this.isWarningAlarmCode(message)) {
-      return 'warning';
+    // Fallback: Check for emergency conditions in message text
+    if (message.includes('emergency') ||
+        message.includes('shutdown') ||
+        message.includes('fault')) {
+      return 'critical';
     }
 
     // Default to info for any other active alarms
     return 'info';
   }
 
-  /**
-   * Checks if alarm code represents a critical condition
-   * @param message Alarm message
-   * @returns true if critical alarm code
-   */
-  private static isCriticalAlarmCode(message: string): boolean {
-    // Define critical alarm codes based on your system
-    const criticalCodes = ['alarm1', 'alarm5', 'alarm9', 'alarm10'];
-    return criticalCodes.some(code => message.includes(code));
-  }
 
   /**
-   * Checks if alarm code represents a warning condition
-   * @param message Alarm message
-   * @returns true if warning alarm code
-   */
-  private static isWarningAlarmCode(message: string): boolean {
-    // Define warning alarm codes based on your system
-    const warningCodes = ['alarm2', 'alarm3', 'alarm4', 'alarm6', 'alarm7', 'alarm8'];
-    return warningCodes.some(code => message.includes(code));
-  }
-
-  /**
-   * Gets user-friendly display message for alarm
+   * Gets simple alarm display format
    * @param alarmCode Extracted alarm code
    * @param originalMessage Original alarm message
-   * @returns Display message for UI
+   * @returns Simple alarm format for UI
    */
   private static getDisplayMessage(alarmCode: string, originalMessage: string): string {
-    // Map common alarm codes to user-friendly messages
-    const alarmMessages: { [key: string]: string } = {
-      'alarm1': 'System pressure fault detected',
-      'alarm2': 'Temperature warning - check cooling system',
-      'alarm3': 'Motor performance warning',
-      'alarm4': 'Battery level warning',
-      'alarm5': 'Critical system error - immediate attention required',
-      'alarm6': 'Sensor calibration warning',
-      'alarm7': 'Valve position warning',
-      'alarm8': 'Fan operation warning',
-      'alarm9': 'Emergency shutdown initiated',
-      'alarm10': 'Communication error detected',
-    };
+    // Extract alarm number from alarm code
+    const alarmNumber = alarmCode.replace('alarm', '');
 
-    // Return mapped message or original message as fallback
-    return alarmMessages[alarmCode] || `System alert: ${originalMessage}`;
+    // Return simple format: "Alarm: {number}"
+    if (alarmNumber && !isNaN(parseInt(alarmNumber))) {
+      return `Alarm: ${alarmNumber}`;
+    }
+
+    // Fallback for non-standard alarm formats
+    return originalMessage || 'System alert';
   }
 
   /**

@@ -1,9 +1,28 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { StatusBar, Alert } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import BLEService, { SensorData, DebugMessage, DiscoveredDevice } from './src/services/BLEService';
+import BLEService, {
+  SensorData,
+  DebugMessage,
+  DiscoveredDevice,
+} from './src/services/BLEService';
 import TabNavigator from './src/navigation/TabNavigator';
+
+// Firebase (RN Firebase v22+ modular)
+import { getApp } from '@react-native-firebase/app';
+import {
+  getFirestore,
+  collection,
+  doc,
+  setDoc,
+  serverTimestamp,
+} from '@react-native-firebase/firestore';
+
+const db = getFirestore(getApp());
+
+// Helper: ISO timestamp for unique, readable doc IDs
+const isoNow = () => new Date().toISOString();
 
 const App = () => {
   const [connected, setConnected] = useState(false);
@@ -16,14 +35,11 @@ const App = () => {
     expansionPressure: 0,
     motorRPM: 0,
     timestamp: 0,
-    // Temperature sensors with default values
     temp1: 0,
     temp2: 0,
     temp3: 0,
     temp4: 0,
-    // Battery status with default value
     battery: 0,
-    // System status fields with default values
     systemState: 'unknown',
     systemStarted: false,
     systemComplete: false,
@@ -43,70 +59,87 @@ const App = () => {
   const [discoveredDevices, setDiscoveredDevices] = useState<DiscoveredDevice[]>([]);
   const [showDeviceModal, setShowDeviceModal] = useState(false);
   const [selectedDeviceId, setSelectedDeviceId] = useState<string | null>(null);
-  const [connectedDeviceName, setConnectedDeviceName] = useState<string>('');
-  
-  // Button debouncing state
+  const [connectedDeviceName, setConnectedDeviceName] = useState<string>('Unknown');
+
   const [buttonState, setButtonState] = useState<'start' | 'debounce' | 'stop'>('start');
   const [debounceEndTime, setDebounceEndTime] = useState<number>(0);
   const [remainingTime, setRemainingTime] = useState<number>(0);
 
+  // 👇 keep latest device name without re-running effects
+  const deviceNameRef = useRef<string>('Unknown');
+
+  // Register BLE listeners ONCE; don't depend on device state here
   useEffect(() => {
-    // Set up BLE service callbacks
-    BLEService.setOnSensorDataReceived((data: SensorData) => {
+    // Sensor data stream → update UI + write to Firestore
+    BLEService.setOnSensorDataReceived(async (data: SensorData) => {
       setSensorData(data);
+
+      const name = deviceNameRef.current;
+      if (!name || name === 'Unknown') {
+        // Not yet connected / no name known; skip write
+        return;
+      }
+
+      try {
+        const deviceCollection = collection(db, name);
+        const docId = isoNow(); // e.g. 2025-09-28T15:04:05.123Z
+        await setDoc(doc(deviceCollection, docId), {
+          ...data,
+          createdAt: serverTimestamp(),
+        });
+        console.log(`✅ Firestore write → [${name}] ${docId}`);
+      } catch (err) {
+        console.error('🔥 Firestore write error:', err);
+      }
     });
 
+    // Debug messages from BLE
     BLEService.setOnDebugMessage((message: DebugMessage) => {
       setDebugMessages(prev => [...prev, message]);
     });
 
+    // Connection state changes
     BLEService.setOnConnectionStateChange((isConnected: boolean) => {
       setConnected(isConnected);
       setScanning(false);
       if (isConnected) {
-        setConnectedDeviceName(BLEService.getConnectedDeviceName());
+        const name = BLEService.getConnectedDeviceName();
+        deviceNameRef.current = name || 'Unknown';
+        setConnectedDeviceName(deviceNameRef.current);
       } else {
-        setConnectedDeviceName('');
+        deviceNameRef.current = 'Unknown';
+        setConnectedDeviceName('Unknown');
         setSelectedDeviceId(null);
-        setSystemRunning(false); // Reset system state when disconnected
+        setSystemRunning(false);
       }
     });
 
+    // Cleanup only on unmount
     return () => {
       BLEService.disconnect();
     };
   }, []);
 
-  // Timer logic for button debouncing
+  // Debounce timer
   useEffect(() => {
-    let interval: NodeJS.Timeout;
-    
+    let interval: NodeJS.Timeout | undefined;
     if (buttonState === 'debounce' && debounceEndTime > 0) {
       interval = setInterval(() => {
         const now = Date.now();
         const remaining = Math.max(0, Math.ceil((debounceEndTime - now) / 1000));
-        
         setRemainingTime(remaining);
-        
         if (remaining <= 0) {
-          // Debounce period ended
-          if (systemRunning) {
-            setButtonState('stop');
-          } else {
-            setButtonState('start');
-          }
+          setButtonState(systemRunning ? 'stop' : 'start');
           setDebounceEndTime(0);
         }
       }, 1000);
     }
-    
     return () => {
-      if (interval) {
-        clearInterval(interval);
-      }
+      if (interval) clearInterval(interval);
     };
   }, [buttonState, debounceEndTime, systemRunning]);
 
+  // === UI handlers ===
   const handleConnect = async () => {
     try {
       setScanning(true);
@@ -114,8 +147,8 @@ const App = () => {
       setDiscoveredDevices(devices);
       setScanning(false);
       setShowDeviceModal(true);
-    } catch (error) {
-      Alert.alert('Scan Error', 'Failed to scan for FrostR Vest devices');
+    } catch (err) {
+      Alert.alert('Scan Error', 'Failed to scan for FrostR devices');
       setScanning(false);
     }
   };
@@ -126,8 +159,8 @@ const App = () => {
       const devices = await BLEService.startScan();
       setDiscoveredDevices(devices);
       setScanning(false);
-    } catch (error) {
-      Alert.alert('Scan Error', 'Failed to scan for FrostR Vest devices');
+    } catch (err) {
+      Alert.alert('Scan Error', 'Failed to scan for FrostR devices');
       setScanning(false);
     }
   };
@@ -135,58 +168,49 @@ const App = () => {
   const handleDeviceSelect = async (deviceId: string) => {
     setSelectedDeviceId(deviceId);
     setShowDeviceModal(false);
-    
     try {
       await BLEService.connectToSpecificDevice(deviceId);
-    } catch (error) {
+    } catch (err) {
       Alert.alert('Connection Error', 'Failed to connect to selected device');
       setSelectedDeviceId(null);
     }
   };
 
-
   const handleDisconnect = async () => {
     await BLEService.disconnect();
   };
 
-
-  const clearDebugMessages = () => {
-    setDebugMessages([]);
-  };
+  const clearDebugMessages = () => setDebugMessages([]);
 
   const handleStartSystem = async () => {
     if (buttonState !== 'start') return;
-    
     try {
       await BLEService.sendButtonPress();
       setSystemRunning(true);
-      
-      // Start 10-minute debounce
-      const endTime = Date.now() + (10 * 60 * 1000);
+      const endTime = Date.now() + 10 * 60 * 1000;
       setDebounceEndTime(endTime);
       setButtonState('debounce');
-    } catch (error) {
-      console.error('Failed to start system:', error);
+      console.log('✅ System started');
+    } catch (err) {
+      console.error('Failed to start system:', err);
     }
   };
 
   const handleStopSystem = async () => {
     if (buttonState !== 'stop') return;
-    
     try {
       await BLEService.sendStopCommand();
       setSystemRunning(false);
-      
-      // Start 2-minute debounce
-      const endTime = Date.now() + (2 * 60 * 1000);
+      const endTime = Date.now() + 2 * 60 * 1000;
       setDebounceEndTime(endTime);
       setButtonState('debounce');
-    } catch (error) {
-      console.error('Failed to stop system:', error);
+      console.log('✅ System stopped');
+    } catch (err) {
+      console.error('Failed to stop system:', err);
     }
   };
 
-
+  // === Render ===
   return (
     <SafeAreaProvider>
       <NavigationContainer>
@@ -216,6 +240,5 @@ const App = () => {
     </SafeAreaProvider>
   );
 };
-
 
 export default App;

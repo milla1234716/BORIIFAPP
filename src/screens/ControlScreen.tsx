@@ -191,7 +191,7 @@ const ControlScreen: React.FC<ControlScreenProps> = ({
               <Text style={styles.quickInfoLabel}>EM</Text>
               <Text style={[
                 styles.quickInfoValue,
-                { color: (sensorData as any).steps?.electromagnet ? '#4CAF50' : '#F44336' }
+                { color: (sensorData as any).steps?.electromagnet ? '#4CAF50' : '#FF6B35' }
               ]}>
                 {(sensorData as any).steps?.electromagnet ? 'ON' : 'OFF'}
               </Text>
@@ -204,7 +204,7 @@ const ControlScreen: React.FC<ControlScreenProps> = ({
               <Text style={styles.quickInfoLabel}>Fan</Text>
               <Text style={[
                 styles.quickInfoValue,
-                { color: sensorData.condenserFanOn ? '#4CAF50' : '#F44336' }
+                { color: sensorData.condenserFanOn ? '#4CAF50' : '#FF6B35' }
               ]}>
                 {sensorData.condenserFanOn ? 'ON' : 'OFF'}
               </Text>

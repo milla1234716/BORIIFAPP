@@ -34,7 +34,7 @@ export const COLORS = {
   
   // Semantic Colors
   online: '#4CAF50',
-  offline: '#F44336',
+  offline: '#FF6B35',
   connecting: '#FF9800',
 };
 

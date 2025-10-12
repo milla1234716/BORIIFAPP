@@ -164,6 +164,7 @@ const TabNavigator: React.FC<TabNavigatorProps> = ({
         {() => (
           <LogsScreen
             messages={debugMessages}
+            sensorData={sensorData}
             onClear={onClearDebugMessages}
           />
         )}

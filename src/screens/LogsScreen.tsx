@@ -1,18 +1,21 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, SafeAreaView, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DebugMessage } from '../services/BLEService';
+import { DebugMessage, SensorData } from '../services/BLEService';
+import { isSmallScreen, isTablet } from '../utils/responsive';
 
 interface LogsScreenProps {
   messages: DebugMessage[];
+  sensorData: SensorData;
   onClear: () => void;
 }
 
-const LogsScreen: React.FC<LogsScreenProps> = ({ messages, onClear }) => {
+const LogsScreen: React.FC<LogsScreenProps> = ({ messages, sensorData, onClear }) => {
   const insets = useSafeAreaInsets();
   const [filterType, setFilterType] = useState<'all' | 'error' | 'warning' | 'info'>('all');
   const [searchText, setSearchText] = useState('');
   const [autoScroll, setAutoScroll] = useState(true);
+  const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
   const scrollViewRef = useRef<ScrollView>(null);
 
   const getMessageColor = (type: string) => {
@@ -44,6 +47,75 @@ const LogsScreen: React.FC<LogsScreenProps> = ({ messages, onClear }) => {
   const getMessageCountByType = (type: string) => {
     return messages.filter(msg => msg.type === type).length;
   };
+
+  const toggleRowExpansion = (index: number) => {
+    const newExpandedRows = new Set(expandedRows);
+    if (expandedRows.has(index)) {
+      newExpandedRows.delete(index);
+    } else {
+      newExpandedRows.add(index);
+    }
+    setExpandedRows(newExpandedRows);
+  };
+
+  const renderSensorData = () => (
+    <View style={styles.sensorDataContainer}>
+      <Text style={styles.sensorDataTitle}>Current Sensor Data:</Text>
+
+      <View style={[
+        styles.sensorDataGrid,
+        isTablet() ? styles.tabletGrid : styles.phoneGrid
+      ]}>
+        <View style={[
+          styles.sensorGroup,
+          isTablet() && { width: '48%', marginRight: 8 }
+        ]}>
+          <Text style={styles.sensorGroupTitle}>Pressures (bars)</Text>
+          <Text style={styles.sensorItem}>Jacket: {(sensorData.evaporatorPressure || 0).toFixed(1)}</Text>
+          <Text style={styles.sensorItem}>Motor: {(sensorData.compressorPressure || 0).toFixed(1)}</Text>
+          <Text style={styles.sensorItem}>Box: {(sensorData.condenserPressure || 0).toFixed(1)}</Text>
+          <Text style={styles.sensorItem}>TXV: {(sensorData.expansionPressure || 0).toFixed(1)}</Text>
+        </View>
+
+        <View style={[
+          styles.sensorGroup,
+          isTablet() && { width: '48%', marginRight: 8 }
+        ]}>
+          <Text style={styles.sensorGroupTitle}>Temperatures (°F)</Text>
+          <Text style={styles.sensorItem}>Jacket: {(sensorData.temp1 || 0).toFixed(1)}</Text>
+          <Text style={styles.sensorItem}>Motor: {(sensorData.temp2 || 0).toFixed(1)}</Text>
+          <Text style={styles.sensorItem}>Box: {(sensorData.temp3 || 0).toFixed(1)}</Text>
+          <Text style={styles.sensorItem}>TXV: {(sensorData.temp4 || 0).toFixed(1)}</Text>
+        </View>
+
+        <View style={[
+          styles.sensorGroup,
+          isTablet() && { width: '48%', marginRight: 8 }
+        ]}>
+          <Text style={styles.sensorGroupTitle}>System Status</Text>
+          <Text style={styles.sensorItem}>Battery: {(sensorData.battery || 0).toFixed(0)}%</Text>
+          <Text style={styles.sensorItem}>Motor RPM: {(sensorData.motorRPM || 0).toFixed(0)}</Text>
+          <Text style={styles.sensorItem}>System State: {sensorData.systemState || 'unknown'}</Text>
+          <Text style={styles.sensorItem}>Valve Position: {(sensorData.valvePosition || 0).toFixed(0)}</Text>
+          <Text style={styles.sensorItem}>Sensor OK: {sensorData.sensorOk ? 'Yes' : 'No'}</Text>
+          <Text style={styles.sensorItem}>Condenser Fan: {sensorData.condenserFanOn ? 'On' : 'Off'}</Text>
+          <Text style={styles.sensorItem}>System Started: {sensorData.systemStarted ? 'Yes' : 'No'}</Text>
+          <Text style={styles.sensorItem}>System Complete: {sensorData.systemComplete ? 'Yes' : 'No'}</Text>
+        </View>
+
+        {sensorData.alarmMessage && (
+          <View style={[
+            styles.sensorGroup,
+            isTablet() && { width: '48%', marginRight: 8 }
+          ]}>
+            <Text style={styles.sensorGroupTitle}>Alarms</Text>
+            <Text style={styles.sensorItem}>Alarm: {sensorData.alarmMessage}</Text>
+            <Text style={styles.sensorItem}>Shutting Down: {sensorData.isShuttingDown ? 'Yes' : 'No'}</Text>
+          </View>
+        )}
+      </View>
+    </View>
+  );
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
@@ -147,24 +219,42 @@ const LogsScreen: React.FC<LogsScreenProps> = ({ messages, onClear }) => {
           </Text>
         ) : (
           filteredMessages.map((message, index) => (
-            <View key={index} style={styles.messageRow}>
+            <TouchableOpacity
+              key={index}
+              style={[
+                styles.messageRow,
+                expandedRows.has(index) && styles.messageRowExpanded
+              ]}
+              onPress={() => toggleRowExpansion(index)}
+              activeOpacity={0.7}
+            >
               <View style={styles.messageHeader}>
                 <Text style={styles.timestamp}>
                   {formatDate(message.timestamp)} {formatTime(message.timestamp)}
                 </Text>
-                <View style={[
-                  styles.typeBadge,
-                  { backgroundColor: getMessageColor(message.type) }
-                ]}>
-                  <Text style={styles.typeBadgeText}>
-                    {message.type.toUpperCase()}
+                <View style={styles.messageHeaderRight}>
+                  <View style={[
+                    styles.typeBadge,
+                    { backgroundColor: getMessageColor(message.type) }
+                  ]}>
+                    <Text style={styles.typeBadgeText}>
+                      {message.type.toUpperCase()}
+                    </Text>
+                  </View>
+                  <Text style={styles.expandIndicator}>
+                    {expandedRows.has(index) ? '▼' : '▶'}
                   </Text>
                 </View>
               </View>
               <Text style={styles.messageText}>
                 {message.message}
               </Text>
-            </View>
+              {expandedRows.has(index) && (
+                <View style={styles.expandedContent}>
+                  {renderSensorData()}
+                </View>
+              )}
+            </TouchableOpacity>
           ))
         )}
       </ScrollView>
@@ -319,12 +409,28 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
     borderBottomWidth: 1,
     borderBottomColor: '#333333',
+    borderRadius: 4,
+  },
+  messageRowExpanded: {
+    backgroundColor: '#2A2A2A',
+    padding: 8,
+    marginBottom: 16,
   },
   messageHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 4,
+  },
+  messageHeaderRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  expandIndicator: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    marginLeft: 8,
+    fontWeight: 'bold',
   },
   timestamp: {
     color: '#888888',
@@ -344,6 +450,54 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 12,
     lineHeight: 16,
+    fontFamily: 'monospace',
+  },
+  expandedContent: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#444444',
+  },
+  sensorDataContainer: {
+    backgroundColor: '#1A1A1A',
+    borderRadius: 6,
+    padding: 12,
+  },
+  sensorDataTitle: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  sensorDataGrid: {
+    // Container for sensor groups
+  },
+  phoneGrid: {
+    flexDirection: 'column',
+  },
+  tabletGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  sensorGroup: {
+    marginBottom: 12,
+  },
+  sensorGroupTitle: {
+    color: '#FF6B35',
+    fontSize: 13,
+    fontWeight: '600',
+    marginBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: '#333333',
+    paddingBottom: 2,
+  },
+  sensorItem: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    lineHeight: 16,
+    paddingLeft: 8,
     fontFamily: 'monospace',
   },
 });

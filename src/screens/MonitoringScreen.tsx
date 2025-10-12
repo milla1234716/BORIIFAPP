@@ -134,58 +134,76 @@ const MonitoringScreen: React.FC<MonitoringScreenProps> = ({
         {/* Pressure Sensors Grid */}
         <View style={styles.sensorsSection}>
           <Text style={styles.sectionTitle}>Pressure Sensors</Text>
-          <View style={styles.sensorGrid}>
-            <SensorCard
-              title="Jacket Pressure"
-              value={sensorData.evaporatorPressure}
-              unit="bars"
-              status={getSensorStatus(sensorData.evaporatorPressure)}
-            />
-            <SensorCard
-              title="Motor Pressure"
-              value={sensorData.compressorPressure}
-              unit="bars"
-              status={getSensorStatus(sensorData.compressorPressure)}
-            />
-            <SensorCard
-              title="Box Pressure"
-              value={sensorData.condenserPressure}
-              unit="bars"
-              status={getSensorStatus(sensorData.condenserPressure)}
-            />
-            <SensorCard
-              title="TXV Pressure"
-              value={sensorData.expansionPressure}
-              unit="bars"
-              status={getSensorStatus(sensorData.expansionPressure)}
-            />
+          <View style={[
+            styles.sensorGrid,
+            isSmallScreen() ? styles.singleColumnGrid : styles.multiColumnGrid
+          ]}>
+            <View style={isSmallScreen() ? styles.fullWidthSensor : styles.halfWidthSensor}>
+              <SensorCard
+                title="Jacket Pressure"
+                value={sensorData.evaporatorPressure}
+                unit="bars"
+                status={getSensorStatus(sensorData.evaporatorPressure)}
+              />
+            </View>
+            <View style={isSmallScreen() ? styles.fullWidthSensor : styles.halfWidthSensor}>
+              <SensorCard
+                title="Motor Pressure"
+                value={sensorData.compressorPressure}
+                unit="bars"
+                status={getSensorStatus(sensorData.compressorPressure)}
+              />
+            </View>
+            <View style={isSmallScreen() ? styles.fullWidthSensor : styles.halfWidthSensor}>
+              <SensorCard
+                title="Box Pressure"
+                value={sensorData.condenserPressure}
+                unit="bars"
+                status={getSensorStatus(sensorData.condenserPressure)}
+              />
+            </View>
+            <View style={isSmallScreen() ? styles.fullWidthSensor : styles.halfWidthSensor}>
+              <SensorCard
+                title="TXV Pressure"
+                value={sensorData.expansionPressure}
+                unit="bars"
+                status={getSensorStatus(sensorData.expansionPressure)}
+              />
+            </View>
           </View>
         </View>
 
         {/* Temperature Sensors Grid */}
         <View style={styles.sensorsSection}>
           <Text style={styles.sectionTitle}>Temperature Sensors</Text>
-          <View style={styles.sensorGrid}>
-            <TemperatureCard
-              title="Jacket Temperature"
-              value={sensorData.temp1 || 0}
-              status={getTemperatureStatus(sensorData.temp1 || 0)}
-            />
-            <TemperatureCard
-              title="Motor Temperature"
-              value={sensorData.temp2 || 0}
-              status={getTemperatureStatus(sensorData.temp2 || 0)}
-            />
-            <TemperatureCard
-              title="Box Temperature"
-              value={sensorData.temp3 || 0}
-              status={getTemperatureStatus(sensorData.temp3 || 0)}
-            />
-            <TemperatureCard
-              title="TXV Temperature"
-              value={sensorData.temp4 || 0}
-              status={getTemperatureStatus(sensorData.temp4 || 0)}
-            />
+          <View style={[
+            styles.sensorGrid,
+            isSmallScreen() ? styles.singleColumnGrid : styles.multiColumnGrid
+          ]}>
+            <View style={isSmallScreen() ? styles.fullWidthSensor : styles.halfWidthSensor}>
+              <TemperatureCard
+                title="Jacket Temperature"
+                value={sensorData.temp1 || 0}
+              />
+            </View>
+            <View style={isSmallScreen() ? styles.fullWidthSensor : styles.halfWidthSensor}>
+              <TemperatureCard
+                title="Motor Temperature"
+                value={sensorData.temp2 || 0}
+              />
+            </View>
+            <View style={isSmallScreen() ? styles.fullWidthSensor : styles.halfWidthSensor}>
+              <TemperatureCard
+                title="Box Temperature"
+                value={sensorData.temp3 || 0}
+              />
+            </View>
+            <View style={isSmallScreen() ? styles.fullWidthSensor : styles.halfWidthSensor}>
+              <TemperatureCard
+                title="TXV Temperature"
+                value={sensorData.temp4 || 0}
+              />
+            </View>
           </View>
         </View>
 
@@ -336,6 +354,22 @@ const styles = StyleSheet.create({
   },
   sensorGrid: {
     // Sensors will stack vertically for better mobile display
+  },
+  singleColumnGrid: {
+    flexDirection: 'column',
+  },
+  multiColumnGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  fullWidthSensor: {
+    width: '100%',
+    marginBottom: 8,
+  },
+  halfWidthSensor: {
+    width: '48%',
+    marginBottom: 8,
   },
   compactSection: {
     marginBottom: 24,
